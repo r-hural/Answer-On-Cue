@@ -20,7 +20,7 @@ async function startRound(page: Page, subject: string, feedback: 'Practice' | 'E
   await page.getByLabel('Main questions').fill(String(count))
   await page.getByLabel('Preparation (s)').fill('10')
   await page.getByLabel('Answer time (s)').fill('10')
-  await page.getByLabel('Read questions aloud').selectOption('off')
+  await page.getByLabel('Read questions aloud').uncheck()
   const followUps = page.getByRole('checkbox', { name: /^Follow-up questions/ })
   await followUps.check()
   await page.getByLabel('Follow-up preparation in seconds', { exact: true }).fill('5')

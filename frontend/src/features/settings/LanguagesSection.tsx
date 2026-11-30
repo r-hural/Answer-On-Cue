@@ -57,29 +57,27 @@ export function LanguagesSection({
   return (
     <section className="set" id="languages" aria-labelledby="languages-title">
       <h2 id="languages-title">{l.title}</h2>
-      <p className="hint">{l.intro}</p>
-      <div className="fields mt-5">
-        <div className="field">
-          <label className="label" htmlFor="v-rate">
-            {settingsStrings.voice.rate}
-          </label>
-          <div className="actions">
-            <input
-              id="v-rate"
-              type="range"
-              min={0.5}
-              max={1.5}
-              step={0.1}
-              value={rate}
-              onChange={(event) => setRate(Number(event.target.value))}
-            />
-            <output className="num" htmlFor="v-rate">
-              {rate.toFixed(1)}
-            </output>
-            <button type="button" className="btn" onClick={saveRate}>
-              {l.rateSave}
-            </button>
-          </div>
+      <p className="lead">{l.intro}</p>
+      <div className="field">
+        <label className="label" htmlFor="v-rate">
+          {settingsStrings.voice.rate}
+        </label>
+        <div className="actions">
+          <input
+            id="v-rate"
+            type="range"
+            min={0.5}
+            max={1.5}
+            step={0.1}
+            value={rate}
+            onChange={(event) => setRate(Number(event.target.value))}
+          />
+          <output className="num" htmlFor="v-rate">
+            {rate.toFixed(1)}
+          </output>
+          <button type="button" className="btn" onClick={saveRate}>
+            {l.rateSave}
+          </button>
         </div>
       </div>
       <NoteNotice note={rateNote} />
@@ -88,40 +86,43 @@ export function LanguagesSection({
           {loadError}
         </p>
       )}
-      <ul className="stack mt-5" aria-label="Content languages">
+      <ul className="lang-rows mt-5" aria-label="Content languages">
         {rows.map((row) => {
           const locked = row.enabled && row.subject_count > 0
           return (
-            <li key={row.code} className="mt-4">
-              <div className="actions">
-                <strong>{row.name_en}</strong>
-                {row.name_native !== row.name_en && <span className="muted">{row.name_native}</span>}
-                {row.subject_count > 0 && <span className="small muted">{l.used(row.subject_count)}</span>}
-                <label className="choice">
-                  <input
-                    type="checkbox"
-                    aria-label={l.enable(row.name_en)}
-                    checked={row.enabled}
-                    disabled={locked}
-                    onChange={(event) => toggle(row, event.target.checked)}
-                  />
-                  {l.enabled}
-                </label>
-              </div>
-              {locked && <p className="hint">{l.inUse}</p>}
-              {errors[row.code] && (
-                <p className="small text-error mt-2" role="alert">
-                  {errors[row.code]}
-                </p>
-              )}
-              {row.enabled && (
-                <LanguageVoice
-                  language={row}
-                  preferences={preferences}
-                  keysVersion={keysVersion}
-                  onSaved={replace}
-                  rate={rate}
+            <li key={row.code}>
+              <label className="lang-head">
+                <input
+                  type="checkbox"
+                  aria-label={l.enable(row.name_en)}
+                  checked={row.enabled}
+                  disabled={locked}
+                  onChange={(event) => toggle(row, event.target.checked)}
                 />
+                <span className="lang-name">
+                  <strong>{row.name_en}</strong>
+                  {row.name_native !== row.name_en && <span className="muted">{row.name_native}</span>}
+                </span>
+                {row.subject_count > 0 && <span className="lang-meta">{l.used(row.subject_count)}</span>}
+              </label>
+              {(row.enabled || errors[row.code]) && (
+                <div className="lang-body">
+                  {locked && <p className="hint">{l.inUse}</p>}
+                  {errors[row.code] && (
+                    <p className="small text-error mt-2" role="alert">
+                      {errors[row.code]}
+                    </p>
+                  )}
+                  {row.enabled && (
+                    <LanguageVoice
+                      language={row}
+                      preferences={preferences}
+                      keysVersion={keysVersion}
+                      onSaved={replace}
+                      rate={rate}
+                    />
+                  )}
+                </div>
               )}
             </li>
           )

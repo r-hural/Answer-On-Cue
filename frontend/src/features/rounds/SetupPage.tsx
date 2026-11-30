@@ -8,6 +8,7 @@ import { settingsStrings } from '../settings/strings'
 import { browserLang, speakSample } from '../settings/browserVoice'
 import { type ContentLanguage, listLanguages } from '../library/api'
 import { fetchPreferences, fetchVoices, previewVoice, type Preferences, type VoiceInfo } from '../settings/api'
+import { ROUND_FORM_KEYS, type RoundDefaults, roundDefaults } from '../settings/roundDefaults'
 import { createRound } from './api'
 import { prefetchRound } from './questionAudio'
 import { type RoundEstimate, fetchRoundEstimate } from '../costs/api'
@@ -29,6 +30,7 @@ import {
   setupConflict,
   setupNotice,
   STORAGE_KEY,
+  storedKeys,
   toRoundCreate,
   type AudioChoice,
   type QuestionFacts,
@@ -210,6 +212,8 @@ export function SetupPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [stored] = useState(readStored)
+  /** The fields the stored form holds, read once: the page rewrites the stored form after loading. */
+  const [kept] = useState(storedKeys)
   const [form, setForm] = useState<SetupForm>(() => {
     const base = stored ?? defaultForm()
     // an untouched "Answer again" follows the feedback timing (exam: off)
@@ -250,6 +254,12 @@ export function SetupPage() {
   const touched = useRef(new Set<keyof SetupForm>())
   /** The learner changed "Answer again" (from then on it no longer follows the feedback timing). */
   const [repeatTouched, setRepeatTouched] = useState(false)
+  /**
+   * What an untouched "Answer again" shows with Practice feedback: the stored form's choice (made
+   * under Practice), else the Settings default once it has arrived.
+   */
+  const storedRepeat = stored !== null && kept.has('immediateRepeat') && stored.feedback === 'practice'
+  const repeatBase = useRef(storedRepeat ? (stored as SetupForm).immediateRepeat : defaultForm().immediateRepeat)
 
   /** Any change to what a server answer depended on clears that answer. */
   const update = useCallback((patch: Partial<SetupForm>) => {
@@ -270,7 +280,7 @@ export function SetupPage() {
     (feedback: FeedbackTiming) => {
       update({ feedback })
       if (!touched.current.has('immediateRepeat')) {
-        setForm((current) => ({ ...current, immediateRepeat: feedback === 'practice' }))
+        setForm((current) => ({ ...current, immediateRepeat: feedback === 'practice' && repeatBase.current }))
       }
     },
     [update],
@@ -286,21 +296,24 @@ export function SetupPage() {
         setLanguages(languageList)
         const latest = paramsRef.current
         const wanted = Number(latest.get('subject'))
+        if (!storedRepeat) repeatBase.current = roundDefaults(preferences).immediateRepeat
         setForm((current) => {
           const chosen = list.find((s) => s.id === wanted) ?? list.find((s) => s.id === current.subjectId) ?? list[0]
           const next = { ...current, subjectId: chosen ? chosen.id : null }
           // ?type=adaptive (the coverage map's action) preselects, never over a touched choice
           if (latest.get('type') === 'adaptive' && !touched.current.has('roundType')) next.roundType = 'adaptive'
-          if (!stored) {
-            // the settings may carry the round defaults; without them the form keeps 10/30/120
-            const defaults: Preferences & Partial<{ round_question_count: number; round_prep_seconds: number; round_answer_seconds: number }> = preferences
-            const apply = <K extends keyof SetupForm>(key: K, value: SetupForm[K] | undefined) => {
-              if (value !== undefined && !touched.current.has(key)) next[key] = value
-            }
-            apply('questionCount', defaults.round_question_count)
-            apply('prepSeconds', defaults.round_prep_seconds)
-            apply('answerSeconds', defaults.round_answer_seconds)
+          // the Settings defaults, per field: never over a changed field, a stored one or one a link set
+          const defaults = roundDefaults(preferences)
+          const linked = new Set<string>()
+          if (policyFrom(latest.get('sources'))) linked.add('sourcePolicy')
+          if (latest.get('type') === 'adaptive') linked.add('roundType')
+          const target = next as unknown as Record<string, unknown>
+          for (const key of ROUND_FORM_KEYS as (keyof RoundDefaults)[]) {
+            if (touched.current.has(key) || kept.has(key) || linked.has(key)) continue
+            target[key] = defaults[key]
           }
+          // an untouched "Answer again" follows the feedback timing (exam: off), so no conflict shows
+          if (next.feedback === 'exam' && !touched.current.has('immediateRepeat')) next.immediateRepeat = false
           return next
         })
       })
@@ -348,9 +361,9 @@ export function SetupPage() {
       (subjects?.find((subject) => subject.id === id)?.language ?? 'pl') === subjectLanguage
     const remembered = readMemory()[subjectLanguage]
     let choice: { audio: AudioChoice; voice: string; rate: number }
-    if (remembered) {
+    if (remembered && remembered.audio !== 'off') {
       choice = remembered
-    } else if (arrival && stored && sameLanguage(stored.subjectId)) {
+    } else if (arrival && stored && stored.audio !== 'off' && sameLanguage(stored.subjectId)) {
       choice = { audio: stored.audio, voice: stored.voice, rate: stored.rate }
     } else if (languageRow?.voice_provider) {
       choice = { audio: languageRow.voice_provider as AudioChoice, voice: languageRow.voice_name ?? '', rate: prefs.voice_rate }
@@ -907,6 +920,37 @@ export function SetupPage() {
                 <NumberField id="ts" value={form.answerSeconds} min={5} max={600} onCommit={(v) => update({ answerSeconds: v })} />
               </div>
             </div>
+            <div className="subgroup" role="radiogroup" aria-labelledby="as-l">
+              <span className="label" id="as-l">
+                {t.answerStart}
+              </span>
+              <div className="options">
+                <label className="choice opt">
+                  <input
+                    type="radio"
+                    name="as"
+                    checked={form.answerStart !== 'key'}
+                    onChange={() => update({ answerStart: 'speech' })}
+                  />{' '}
+                  <span>
+                    <strong>{t.answerStartSpeech}</strong>
+                    {t.answerStartSpeechText}
+                  </span>
+                </label>
+                <label className="choice opt">
+                  <input
+                    type="radio"
+                    name="as"
+                    checked={form.answerStart === 'key'}
+                    onChange={() => update({ answerStart: 'key' })}
+                  />{' '}
+                  <span>
+                    <strong>{t.answerStartKey}</strong>
+                    {t.answerStartKeyText}
+                  </span>
+                </label>
+              </div>
+            </div>
           </fieldset>
 
           <fieldset>
@@ -995,76 +1039,90 @@ export function SetupPage() {
             <legend>
               <h2>{t.audio}</h2>
             </legend>
-            <div className="fields">
-              <div className="field">
-                <label className="label" htmlFor="au">
-                  {t.readAloud}
-                </label>
-                <select
-                  className="select"
-                  id="au"
-                  value={form.audio}
-                  onChange={(e) => update({ audio: e.target.value as AudioChoice, voice: '' })}
-                >
-                  <option value="off">{t.audioOff}</option>
-                  <option value="piper" disabled={!engineReady('piper') && form.audio !== 'piper'}>
-                    {t.audioPiper}
-                  </option>
-                  <option value="azure_speech" disabled={!engineReady('azure_speech') && form.audio !== 'azure_speech'}>
-                    {t.audioAzure}
-                  </option>
-                  <option value="openai" disabled={!engineReady('openai') && form.audio !== 'openai'}>
-                    {settingsStrings.openaiVoice.roundOption}
-                  </option>
-                  <option value="browser">{t.audioBrowser}</option>
-                </select>
-                {noPremium && (
-                  <p className="small muted">
-                    {settingsStrings.languages.noPremium(languageName).replace(settingsStrings.languages.settingsLink + '.', '')}
-                    <Link to="/settings#languages">{settingsStrings.languages.settingsLink}</Link>.
-                  </p>
-                )}
-              </div>
-              {premium(form.audio) && (
-                <div className="field">
-                  <label className="label" htmlFor="vo">
-                    {t.voice}
-                  </label>
-                  <select
-                    className="select"
-                    id="vo"
-                    value={voiceChoices.some((voice) => voice.id === form.voice) ? form.voice : ''}
-                    onChange={(e) => update({ voice: e.target.value })}
-                  >
-                    <option value="">{t.voiceDefault}</option>
-                    {voiceChoices.map((voice) => (
-                      <option key={voice.id} value={voice.id}>
-                        {voice.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {form.audio !== 'off' && (
-                <div className="field">
-                  <label className="label" htmlFor="ra">
-                    {t.rate}
-                  </label>
-                  <NumberField id="ra" value={form.rate} min={0.5} max={1.5}
-                    step={0.1} onCommit={(v) => update({ rate: v })} />
-                </div>
-              )}
+            <div className="options">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  id="aloud"
+                  checked={form.readAloud}
+                  aria-describedby="aloud-hint"
+                  onChange={(e) => update({ readAloud: e.target.checked })}
+                />{' '}
+                {t.readAloud}
+              </label>
             </div>
-            {form.audio !== 'off' && (
-              <div className="actions subgroup">
-                <button type="button" className="btn small" onClick={() => void preview()}>
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M6.5 4.5v11l9-5.5z" />
-                  </svg>
-                  {t.preview}
-                </button>
-                {previewError && <span className="small muted">{t.previewFailed}</span>}
-              </div>
+            <span className="hint" id="aloud-hint">
+              {t.readAloudHint}
+            </span>
+            {form.readAloud && form.audio !== 'off' && (
+              <>
+                <div className="fields">
+                  <div className="field">
+                    <label className="label" htmlFor="au">
+                      {t.voiceEngine}
+                    </label>
+                    <select
+                      className="select"
+                      id="au"
+                      value={form.audio}
+                      onChange={(e) => update({ audio: e.target.value as AudioChoice, voice: '' })}
+                    >
+                      <option value="piper" disabled={!engineReady('piper') && form.audio !== 'piper'}>
+                        {t.audioPiper}
+                      </option>
+                      <option value="azure_speech" disabled={!engineReady('azure_speech') && form.audio !== 'azure_speech'}>
+                        {t.audioAzure}
+                      </option>
+                      <option value="openai" disabled={!engineReady('openai') && form.audio !== 'openai'}>
+                        {settingsStrings.openaiVoice.roundOption}
+                      </option>
+                      <option value="browser">{t.audioBrowser}</option>
+                    </select>
+                    {noPremium && (
+                      <p className="small muted">
+                        {settingsStrings.languages.noPremium(languageName).replace(settingsStrings.languages.settingsLink + '.', '')}
+                        <Link to="/settings#languages">{settingsStrings.languages.settingsLink}</Link>.
+                      </p>
+                    )}
+                  </div>
+                  {premium(form.audio) && (
+                    <div className="field">
+                      <label className="label" htmlFor="vo">
+                        {t.voice}
+                      </label>
+                      <select
+                        className="select"
+                        id="vo"
+                        value={voiceChoices.some((voice) => voice.id === form.voice) ? form.voice : ''}
+                        onChange={(e) => update({ voice: e.target.value })}
+                      >
+                        <option value="">{t.voiceDefault}</option>
+                        {voiceChoices.map((voice) => (
+                          <option key={voice.id} value={voice.id}>
+                            {voice.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div className="field">
+                    <label className="label" htmlFor="ra">
+                      {t.rate}
+                    </label>
+                    <NumberField id="ra" value={form.rate} min={0.5} max={1.5}
+                      step={0.1} onCommit={(v) => update({ rate: v })} />
+                  </div>
+                </div>
+                <div className="actions subgroup">
+                  <button type="button" className="btn small" onClick={() => void preview()}>
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6.5 4.5v11l9-5.5z" />
+                    </svg>
+                    {t.preview}
+                  </button>
+                  {previewError && <span className="small muted">{t.previewFailed}</span>}
+                </div>
+              </>
             )}
           </fieldset>
 
@@ -1115,7 +1173,7 @@ export function SetupPage() {
                 <dd>
                   <strong className="num">{usdRange(estimate.low_usd, estimate.high_usd)}</strong>
                   <br />
-                  <small className="muted">{estimateLine(estimate)}</small>
+                  <small className="muted">{estimateLine(estimate, form.readAloud)}</small>
                 </dd>
               </>
             )}
@@ -1275,12 +1333,13 @@ export function SetupPage() {
 }
 
 /** "Transcription about 25 min, assessment, follow-ups; voice free (Piper). This month: …" */
-function estimateLine(estimate: RoundEstimate): string {
+function estimateLine(estimate: RoundEstimate, readAloud: boolean): string {
   const parts = [c.transcription(Math.round(estimate.transcription_minutes)), c.assessment]
   if (estimate.parts.some((part) => part.operation === 'follow_up.generate')) parts.push(c.followUps)
   const voicePart = estimate.parts.find((part) => part.operation === 'voice.synthesize')
   const voiceName = estimate.voice_provider === 'piper' ? 'Piper' : providerLabel(estimate.voice_provider)
-  const voice = voicePart ? c.voicePaid(usd(voicePart.usd), voiceName) : c.voiceFree(voiceName)
+  // reading off: the server still prices the language's voice (no voice parameter), so the range stays
+  const voice = !readAloud ? c.voiceOff : voicePart ? c.voicePaid(usd(voicePart.usd), voiceName) : c.voiceFree(voiceName)
   const month = estimate.month
   const spent = usd(month.spent_usd + month.reserved_usd)
   const monthText = month.ceiling_usd > 0 ? c.monthOf(spent, usd(month.ceiling_usd)) : c.monthSpent(spent)

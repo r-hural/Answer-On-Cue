@@ -58,7 +58,7 @@ test.describe('adaptive', () => {
     await page.getByLabel('Main questions', { exact: true }).fill('4')
     await page.getByLabel('Preparation (s)', { exact: true }).fill('10')
     await page.getByLabel('Answer time (s)', { exact: true }).fill('10')
-    await page.getByLabel('Read questions aloud', { exact: true }).selectOption('off')
+    await page.getByLabel('Read questions aloud', { exact: true }).uncheck()
     await followUps.uncheck()
     await extension.check()
     await extra.fill('1')

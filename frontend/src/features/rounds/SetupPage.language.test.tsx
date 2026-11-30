@@ -125,7 +125,7 @@ function renderPage(path = '/practice') {
   )
 }
 
-const audio = () => screen.getByLabelText('Read questions aloud') as HTMLSelectElement
+const audio = () => screen.getByLabelText('Voice engine') as HTMLSelectElement
 const voiceSelect = () => screen.getByLabelText('Voice') as HTMLSelectElement
 const optionIds = (select: HTMLElement) =>
   within(select).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
@@ -226,12 +226,16 @@ describe('SetupPage: the subject language decides the voices', () => {
     sessionStorage.setItem('aoc.practiceForm', JSON.stringify({ subjectId: 1, audio: 'off', voice: '', rate: 1 }))
     const first = renderPage()
     await screen.findByLabelText('Subject')
-    await waitFor(() => expect(audio()).toHaveValue('off'))
+    await waitFor(() => expect(screen.getByLabelText('Read questions aloud')).not.toBeChecked())
+    expect(screen.queryByLabelText('Voice engine')).not.toBeInTheDocument()
     first.unmount()
 
     sessionStorage.clear()
     sessionStorage.setItem('aoc.practiceForm', JSON.stringify({ subjectId: 1, audio: 'off', voice: '', rate: 1 }))
     renderPage('/practice?subject=2')
+    await screen.findByLabelText('Subject')
+    await waitFor(() => expect(screen.getByLabelText('Read questions aloud')).not.toBeChecked())
+    await userEvent.click(screen.getByLabelText('Read questions aloud'))
     await waitFor(() => expect(audio()).toHaveValue('piper'))
     expect(voiceSelect()).toHaveValue('en_GB-cori-high')
   })
@@ -273,7 +277,6 @@ describe('SetupPage: the subject language decides the voices', () => {
     expect(option('Azure voice').disabled).toBe(true)
     expect(option('OpenAI Realtime voice').disabled).toBe(true)
     expect(option('Browser voice').disabled).toBe(false)
-    expect(option('Off (text only)').disabled).toBe(false)
     const line = screen.getByText(/No premium voice is ready for English/)
     expect(line).toHaveTextContent('No premium voice is ready for English. Add one in Settings → Languages.')
     expect(within(line).getByRole('link')).toHaveAttribute('href', '/settings#languages')

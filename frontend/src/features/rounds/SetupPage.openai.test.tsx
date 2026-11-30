@@ -94,7 +94,7 @@ function renderPage() {
 
 async function readAloud() {
   await screen.findByLabelText('Subject')
-  return screen.getByLabelText('Read questions aloud') as HTMLSelectElement
+  return (await screen.findByLabelText('Voice engine')) as HTMLSelectElement
 }
 
 beforeEach(() => {
@@ -110,7 +110,6 @@ describe('SetupPage: the OpenAI Realtime voice', () => {
     renderPage()
     const select = await readAloud()
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Off (text only)',
       'Piper voice (local)',
       'Azure voice',
       'OpenAI Realtime voice',

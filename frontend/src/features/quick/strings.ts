@@ -91,6 +91,9 @@ export const quickStrings = {
       `${prep === null ? 'No preparation time' : `${prep} to prepare`}, ${answer} to answer`,
     audio: 'Question audio',
     audioDefault: "Read aloud (the language's default voice)",
+    audioOff: 'Off (questions are only shown)',
+    answerStart: 'Answer starts',
+    answerStartValue: { speech: 'When you start speaking', key: 'When you press Space or Answer now' },
     audioValue: {
       piper: 'Read aloud (Piper, local voice)',
       azure_speech: 'Read aloud (Azure Speech)',

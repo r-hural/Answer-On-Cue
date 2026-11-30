@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -161,7 +161,7 @@ describe('LanguageVoice', () => {
     const select = await screen.findByLabelText('Voice')
     expect(select).toHaveAttribute('id', 'voice-en')
     await waitFor(() =>
-      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
         'Cori (Piper, local, high quality) (not downloaded)',
         'Alba (Piper, local)',
       ]),
@@ -176,13 +176,13 @@ describe('LanguageVoice', () => {
     const { unmount } = render(
       <LanguageVoice language={row('pl')} preferences={preferences} keysVersion={0} onSaved={vi.fn()} />,
     )
-    expect(screen.getByRole('radio', { name: 'Default' })).toBeChecked()
+    expect(screen.getByLabelText('Voice engine')).toHaveDisplayValue('Default')
     expect(
       await screen.findByText(
         'Uses the voice from before languages existed: Piper (local) · Bass (Piper, local, high quality).',
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Listen' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Play sample' })).toBeNull()
     unmount()
     show(row('en'))
     expect(
@@ -193,7 +193,7 @@ describe('LanguageVoice', () => {
   it('saves both fields', async () => {
     const seen = backend()
     const { onSaved } = show(row('en'))
-    await userEvent.click(screen.getByRole('radio', { name: 'Piper (local)' }))
+    await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'Piper (local)')
     await userEvent.selectOptions(await screen.findByLabelText('Voice'), 'en_GB-alba-medium')
     await userEvent.click(screen.getByRole('button', { name: 'Save voice' }))
     expect(await screen.findByText('Voice saved.')).toBeInTheDocument()
@@ -201,11 +201,11 @@ describe('LanguageVoice', () => {
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'en', voice_name: 'en_GB-alba-medium' }),
     )
-    await userEvent.click(screen.getByRole('radio', { name: 'Browser voice' }))
+    await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'Browser voice')
     await userEvent.click(screen.getByRole('button', { name: 'Save voice' }))
     await waitFor(() => expect(seen.puts).toHaveLength(2))
     expect(seen.puts[1]).toEqual({ voice_provider: 'browser', voice_name: null })
-    await userEvent.click(screen.getByRole('radio', { name: 'Default' }))
+    await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'Default')
     await userEvent.click(screen.getByRole('button', { name: 'Save voice' }))
     await waitFor(() => expect(seen.puts).toHaveLength(3))
     expect(seen.puts[2]).toEqual({ voice_provider: null })
@@ -214,7 +214,7 @@ describe('LanguageVoice', () => {
   it('shows the server refusal', async () => {
     backend({ putStatus: 422 })
     show(row('en'))
-    await userEvent.click(screen.getByRole('radio', { name: 'Browser voice' }))
+    await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'Browser voice')
     await userEvent.click(screen.getByRole('button', { name: 'Save voice' }))
     expect(
       await screen.findByText(
@@ -258,7 +258,7 @@ describe('LanguageVoice', () => {
       />,
     )
     await screen.findByRole('option', { name: /Alba/ })
-    await userEvent.click(screen.getByRole('button', { name: 'Listen' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play sample' }))
     await waitFor(() => expect(seen.previews).toHaveLength(1))
     expect(seen.previews[0]).toMatchObject({ rate: 1.4 })
   })
@@ -269,7 +269,7 @@ describe('LanguageVoice', () => {
     stubAudio(played)
     show(row('en', { voice_provider: 'piper', voice_name: 'en_GB-alba-medium' }))
     await screen.findByRole('option', { name: /Alba/ })
-    await userEvent.click(screen.getByRole('button', { name: 'Listen' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play sample' }))
     await waitFor(() => expect(played).toEqual(['/api/voice/cache/abc.wav']))
     expect(seen.previews[0]).toEqual({
       provider: 'piper',
@@ -278,14 +278,14 @@ describe('LanguageVoice', () => {
       language: 'en',
     })
     await userEvent.selectOptions(screen.getByLabelText('Voice'), 'en_GB-cori-high')
-    expect(screen.getByRole('button', { name: 'Listen' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Play sample' })).toBeDisabled()
   })
 
   it('previews with the browser voice of the language', async () => {
     backend()
     const speak = stubSpeech([{ lang: 'en-GB' }])
     show(row('en', { voice_provider: 'browser' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Listen' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play sample' }))
     const utterance = speak.mock.calls[0][0] as { lang: string; text: string }
     expect(utterance.lang).toBe('en-GB')
     expect(utterance.text).toMatch(/^Discuss the causes/)
@@ -295,7 +295,7 @@ describe('LanguageVoice', () => {
     backend()
     const speak = stubSpeech([{ lang: 'pl-PL' }])
     show(row('en', { voice_provider: 'browser' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Listen' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play sample' }))
     expect(await screen.findByText('This browser has no English voice.')).toBeInTheDocument()
     expect(speak).not.toHaveBeenCalled()
   })
@@ -303,7 +303,7 @@ describe('LanguageVoice', () => {
   it('refreshes only on the button', async () => {
     const seen = backend()
     show(row('en'))
-    await userEvent.click(screen.getByRole('radio', { name: 'Piper (local)' }))
+    await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'Piper (local)')
     await screen.findByLabelText('Voice')
     expect(seen.voiceUrls.some((u) => u.includes('refresh=true'))).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Check for more voices' }))
@@ -324,7 +324,7 @@ describe('LanguageVoice', () => {
   it('warns about Azure without voices and cannot save it', async () => {
     backend()
     show(row('en'))
-    await userEvent.click(screen.getByRole('radio', { name: 'Azure Speech' }))
+    await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'Azure Speech')
     expect(await screen.findByText('First add an Azure Speech key and region.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save voice' })).toBeDisabled()
   })

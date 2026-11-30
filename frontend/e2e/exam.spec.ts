@@ -54,7 +54,7 @@ async function startRound(page: Page, feedback: 'Practice' | 'Exam'): Promise<vo
   await page.getByLabel('Main questions').fill('3')
   await page.getByLabel('Preparation (s)').fill('10')
   await page.getByLabel('Answer time (s)').fill('10')
-  await page.getByLabel('Read questions aloud').selectOption('off')
+  await page.getByLabel('Read questions aloud').uncheck()
   await page.getByRole('checkbox', { name: /^Follow-up questions/ }).uncheck()
   await expect(page.getByText('All settings work together.')).toBeVisible()
   await expect(page.getByRole('checkbox', { name: /^Follow-up questions/ })).not.toBeChecked()

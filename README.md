@@ -1,10 +1,11 @@
-# AnswerOnCue
+# AnswerOnCue: oral exam practice with AI feedback
 
-AnswerOnCue helps you practise for oral exams. You load your own study materials (PDF, DOCX,
-TXT or Markdown), the app turns them into topics and exam questions, asks them one at a time
+AnswerOnCue is an oral exam practice app for Windows. You load your own study materials (PDF,
+DOCX, TXT or Markdown), the app turns them into topics and exam questions, asks them one at a time
 (read aloud if you like), records your spoken answer within a time limit, and gives feedback on
-what you got right, what you missed, your wording and your fluency. Summaries and trends show
-how you improve per subject and topic.
+what you got right, what you missed, your grammar and wording, and your fluency (pauses and filler
+words). Summaries and trends show how you improve per subject and topic.
+[Install it with one PowerShell line.](#install)
 
 The interface is in English. The exam content (materials, questions, answers and feedback) can be
 in Polish, English, German, French, Spanish, Italian or Ukrainian, chosen per subject. Polish is
@@ -14,6 +15,102 @@ enabled at first; turn on the others in Settings.
 - Runs on your computer and opens in your browser at `http://answer-on-cue.localhost:8770`
   (local only; nothing is added to the Windows hosts file).
 - Uses AI services with your own API keys (see below). An internet connection is needed for them.
+
+## Demo video
+
+One oral exam practice round, from the question to the AI feedback.
+
+[![AnswerOnCue demo: AI oral exam practice, one round from question to feedback (YouTube)](docs/screenshots/00-demo-video.jpg)](https://youtu.be/EUqhSDx9gOY)
+
+**[▶ Watch the demo on YouTube](https://youtu.be/EUqhSDx9gOY)**
+
+## Who it's for
+
+- **Oral exam preparation** for students: practise answering out loud from your own lecture notes
+  instead of rereading them.
+- **Exam preparation in Polish** (egzamin ustny) or in English, German, French, Spanish, Italian
+  or Ukrainian, chosen per subject.
+- **Speaking practice** for students who learn a subject in their second language: you practise
+  the subject and the language together, and your grammar mistakes are quoted and corrected.
+- **Fewer filler words** for native speakers: "um" and "basically" are counted and long pauses
+  are timed, so you can watch them drop from round to round.
+- **Mock oral exam** for teachers, tutors and parents: load the material once; the student runs a
+  timed round alone, and you go through the feedback together afterwards.
+- **Local-first, open-source study app** for developers: GPL-3.0, your own API keys, no accounts,
+  no telemetry, and you can run it from source.
+
+## How it works
+
+1. **Your notes become topics and questions.** Load PDF, DOCX, TXT or Markdown files; the app
+   splits them into topics with key terms and writes exam questions for each.
+2. **Answer out loud against the clock.** The question is read aloud if you like, a preparation
+   timer runs, and recording starts when you start speaking.
+3. **Get feedback on what you said and how you said it.** Facts, grammar and wording, then speed
+   and fluency.
+4. **Track your progress.** Scores for knowledge and language next to speed and fluency, per
+   round, subject and topic.
+
+### Screenshots
+
+| Your notes as topics | Answering against the clock |
+|---|---|
+| ![AnswerOnCue library: study notes turned into topics with key terms](docs/screenshots/03-subject.png) | ![AnswerOnCue oral exam practice: answering a question against a 2-minute timer](docs/screenshots/05-answering.png) |
+| **Grammar and wording feedback** | **Speed and fluency feedback** |
+| ![AnswerOnCue AI feedback on grammar and wording, with quoted corrections](docs/screenshots/07-feedback-language.png) | ![AnswerOnCue fluency feedback: pace, pauses and filler words](docs/screenshots/08-feedback-delivery.png) |
+| **Feedback on facts** | **Round results** |
+| ![AnswerOnCue AI feedback on facts: factual errors quoted from the answer](docs/screenshots/06-feedback-facts.png) | ![AnswerOnCue round results: correctness, completeness, language and fluency scores](docs/screenshots/09-results.png) |
+
+<details>
+<summary>More screenshots: round setup and settings</summary>
+
+![AnswerOnCue round setup with the estimated AI cost](docs/screenshots/04-round-setup.png)
+
+![AnswerOnCue settings: AI providers and API keys](docs/screenshots/01-settings-providers.png)
+
+![AnswerOnCue settings: exam content languages](docs/screenshots/02-settings-languages.png)
+
+</details>
+
+## What it does
+
+- **AI question generator**: turns your PDF, DOCX, TXT or Markdown notes into topics and exam
+  questions; you can edit or retire any question.
+- **Exam simulator**: questions read aloud if you like, separate preparation and answer timers,
+  and recording that starts when you speak.
+- **AI feedback on content**: factual errors quoted from your answer, what you missed, and the
+  correct extra details you gave.
+- **Grammar and wording feedback**: each mistake quoted, with a better wording and a short reason.
+- **Fluency measures**: preparation time used, start of speech, pace, long pauses and filler words.
+- **Follow-up questions** after an answer.
+- **Cost estimate before each round**: the round setup shows the estimated AI cost and this
+  month's total before you start.
+- **Progress tracking**: scores for correctness, completeness, facts and language; trends per
+  subject and topic; a coverage map of what you have not practised yet.
+- **AI study tool that keeps your data on your PC**: backup, export and restore; AI services
+  through your own OpenAI or Anthropic keys, with an optional monthly spending ceiling.
+
+## How it helps you study
+
+- **Active recall**, out loud: you answer from memory, as you will in the exam.
+- **Retrieval practice** against the clock: timed questions train you to find the answer under
+  pressure, not only to recognise it.
+- **Feynman technique**: explain a topic in your own words, then see which points from your notes
+  you left out.
+- **Know what you don't know**: topics are marked as improving, needing work or not practised yet,
+  so you know what to do next.
+- **Less time writing questions**: the app writes them from your notes, and you spend the time
+  answering.
+- **A Quizlet alternative for spoken exams**: flashcards check that you recognise an answer; an
+  oral exam checks that you can explain it.
+
+## What it doesn't do
+
+- It does not score pronunciation or intonation: the feedback covers content, grammar, wording,
+  timing and fillers.
+- Windows 10 or 11 only.
+- It needs your own API key for the AI services; their use is billed by the provider (the app
+  shows an estimate before each round).
+- It cannot import an official question list: questions come from your own materials.
 
 ## Install
 
@@ -38,7 +135,7 @@ shown masked). You need at least one key for the AI features:
 
 | Provider | Used for | What is sent |
 |---|---|---|
-| OpenAI | transcribing your spoken answers; generating questions and assessing answers (when OpenAI is chosen) | your answer recordings; excerpts of your materials, the questions, the transcripts |
+| OpenAI | transcribing your spoken answers; generating questions and assessing answers (when OpenAI is chosen); reading questions aloud with an OpenAI voice (when chosen) | your answer recordings; excerpts of your materials, the questions, the transcripts; the question text |
 | Anthropic | generating questions and assessing answers (when Anthropic is chosen) | excerpts of your materials, the questions, the transcripts |
 | Azure Speech (optional) | reading questions aloud with an Azure voice | the question text |
 

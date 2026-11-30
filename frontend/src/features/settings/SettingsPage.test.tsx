@@ -170,7 +170,7 @@ describe('SettingsPage', () => {
     expect(completeness).toHaveAttribute('readonly')
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     expect(within(nav).getByRole('link', { name: 'Scoring' })).toHaveAttribute('href', '#scoring')
-    expect(within(nav).getByRole('link', { name: 'Timing and targets' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Round defaults' })).toHaveAttribute(
       'href',
       '#targets',
     )
@@ -201,10 +201,10 @@ describe('SettingsPage', () => {
     expect(put.body).toEqual({ factual_weights: [30, 50], factual_band_bounds: [30, 60, 75] })
   })
 
-  it('shows the defaults for new rounds and saves exactly those three', async () => {
+  it('shows the defaults for new rounds and saves the round defaults', async () => {
     const seen = backend()
     render(<SettingsPage />)
-    const timing = await screen.findByRole('region', { name: 'Timing and targets' })
+    const timing = await screen.findByRole('region', { name: 'Round defaults' })
     expect(within(timing).getByLabelText('Main questions')).toHaveValue(10)
     expect(within(timing).getByLabelText('Preparation (s)')).toHaveValue(30)
     expect(within(timing).getByLabelText('Answer time (s)')).toHaveValue(120)
@@ -219,6 +219,20 @@ describe('SettingsPage', () => {
       round_question_count: 10,
       round_prep_seconds: 15,
       round_answer_seconds: 120,
+      round_read_aloud: true,
+      round_answer_start: 'speech',
+      round_feedback_timing: 'practice',
+      round_type: 'standard',
+      round_source_policy: 'all',
+      round_style: 'mixed',
+      round_difficulty: 'mixed',
+      round_follow_ups: true,
+      round_follow_up_prep_seconds: 15,
+      round_follow_up_answer_seconds: 60,
+      round_extension: false,
+      round_extension_count: 3,
+      round_immediate_repeat: true,
+      round_retry_round: true,
     })
   })
 
@@ -230,7 +244,7 @@ describe('SettingsPage', () => {
       ),
     )
     render(<SettingsPage />)
-    const timing = await screen.findByRole('region', { name: 'Timing and targets' })
+    const timing = await screen.findByRole('region', { name: 'Round defaults' })
     await userEvent.click(within(timing).getByRole('button', { name: 'Save' }))
     expect(await within(timing).findByRole('alert')).toHaveTextContent('less than or equal to 30')
   })
@@ -267,13 +281,13 @@ describe('SettingsPage', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Spending' })).toBeInTheDocument()
   })
 
-  it('lists Storage and backup between Timing and targets and Privacy', async () => {
+  it('lists Storage and backup between Round defaults and Privacy', async () => {
     backend()
     render(<SettingsPage />)
     const nav = await screen.findByRole('navigation', { name: 'Sections' })
     const links = within(nav).getAllByRole('link')
     const names = links.map((link) => link.textContent)
-    expect(names.slice(-4)).toEqual(['Timing and targets', 'Storage and backup', 'Spending', 'Privacy'])
+    expect(names.slice(-4)).toEqual(['Round defaults', 'Storage and backup', 'Spending', 'Privacy'])
     expect(links[names.indexOf('Storage and backup')]).toHaveAttribute('href', '#storage')
     expect(await screen.findByRole('heading', { level: 2, name: 'Storage and backup' })).toBeInTheDocument()
   })
@@ -288,7 +302,6 @@ describe('SettingsPage', () => {
       screen
         .getAllByRole('button')
         .concat(
-          screen.getAllByRole('radio', { checked: true }), // arrow keys move within a radio group
           screen.getAllByRole('checkbox'),
           screen.getAllByRole('textbox'),
           screen.getAllByRole('combobox'),

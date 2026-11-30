@@ -74,6 +74,22 @@ class Settings(BaseSettings):
     round_question_count: int = Field(default=10, ge=1, le=30)
     round_prep_seconds: int = Field(default=30, ge=0, le=600)
     round_answer_seconds: int = Field(default=120, ge=5, le=600)
+    # The other round settings (Settings → Round defaults); no rule across fields here, so a
+    # hand-edited file never stops the app from starting.
+    round_read_aloud: bool = True
+    round_answer_start: Literal["speech", "key"] = "speech"
+    round_feedback_timing: Literal["practice", "exam"] = "practice"
+    round_type: Literal["standard", "adaptive"] = "standard"
+    round_source_policy: Literal["materials", "all"] = "all"
+    round_style: Literal["short", "open", "mixed"] = "mixed"
+    round_difficulty: Literal["recall", "apply", "analysis", "mixed"] = "mixed"
+    round_follow_ups: bool = True
+    round_follow_up_prep_seconds: int = Field(default=15, ge=0, le=600)
+    round_follow_up_answer_seconds: int = Field(default=60, ge=5, le=600)
+    round_extension: bool = False
+    round_extension_count: int = Field(default=3, ge=1, le=10)
+    round_immediate_repeat: bool = True
+    round_retry_round: bool = True
 
     # How long answer recordings are kept: forever, until the answer is assessed, or N days.
     audio_retention: Literal["forever", "assessed", "30d", "90d"] = "forever"

@@ -229,15 +229,18 @@ function QuickView({ onLanguage }: { onLanguage: (code: string | null) => void }
             prep_seconds: preferences.round_prep_seconds,
             answer_seconds: preferences.round_answer_seconds,
             question_audio: audio,
+            answer_start: preferences.round_answer_start ?? 'speech',
           },
         })
       let round
+      // reading off (Settings → Round defaults): the question is only shown, so no voice is asked or retried
+      const readAloud = preferences.round_read_aloud ?? true
       try {
-        round = await ask(quickAudio(voice))
+        round = await ask(readAloud ? quickAudio(voice) : { mode: 'off' })
       } catch (failure) {
         // a language without a premium voice yet: the browser voice reads the questions
         const noPremium = failure instanceof ApiError && failure.status === 422 && failure.message === NEED_PREMIUM_VOICE
-        if (voice !== null || !noPremium) throw failure
+        if (!readAloud || voice !== null || !noPremium) throw failure
         round = await ask({ mode: 'browser' })
       }
       prefetchRound(round) // the first question's voice is made while the microphone is checked
@@ -278,7 +281,11 @@ function QuickView({ onLanguage }: { onLanguage: (code: string | null) => void }
 
   const filename = version?.filename ?? data.subject.name
   const voice = voiceOf(data)
-  const voiceLabel = (voice !== null && s.ready.audioValue[voice]) || s.ready.audioDefault
+  const readAloud = data.preferences.round_read_aloud ?? true
+  const answerStart = data.preferences.round_answer_start ?? 'speech'
+  const voiceLabel = !readAloud
+    ? s.ready.audioOff
+    : (voice !== null && s.ready.audioValue[voice]) || s.ready.audioDefault
   const extractJob = knownJobs.filter((job) => job.kind === EXTRACT_KIND).sort((a, b) => b.id - a.id)[0]
   const generateJob = knownJobs
     .filter((job) => job.kind === GENERATE_KIND)
@@ -527,6 +534,8 @@ function QuickView({ onLanguage }: { onLanguage: (code: string | null) => void }
                 </dd>
                 <dt>{s.ready.audio}</dt>
                 <dd>{voiceLabel}</dd>
+                <dt>{s.ready.answerStart}</dt>
+                <dd>{s.ready.answerStartValue[answerStart]}</dd>
               </dl>
               <div className="actions spaced">
                 <button

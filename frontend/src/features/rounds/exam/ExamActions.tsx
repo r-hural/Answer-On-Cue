@@ -1,4 +1,12 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+
+/**
+ * A button clicked with the mouse gives the focus back to the page, so the next Space or Enter is
+ * the exam shortcut and not a second click. A click from the keyboard (detail 0) keeps the focus.
+ */
+export function releaseFocus(event: MouseEvent<HTMLElement>): void {
+  if (event.detail > 0) event.currentTarget.blur()
+}
 
 export function Key({ children }: { children: string }) {
   return <kbd>{children}</kbd>
@@ -17,7 +25,15 @@ export interface ExamButton {
 function ActionButton({ button }: { button: ExamButton }) {
   const { label, wide, key, onClick, disabled, primary } = button
   return (
-    <button type="button" className={primary ? 'btn primary big' : 'btn'} onClick={onClick} disabled={disabled}>
+    <button
+      type="button"
+      className={primary ? 'btn primary big' : 'btn'}
+      onClick={(event) => {
+        releaseFocus(event)
+        onClick()
+      }}
+      disabled={disabled}
+    >
       {wide ? (
         <span>
           {label}

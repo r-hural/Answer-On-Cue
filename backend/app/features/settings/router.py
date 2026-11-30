@@ -32,6 +32,8 @@ def _preferences(settings: Settings) -> Preferences:
 
 
 def _env_text(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if isinstance(value, tuple):
         return json.dumps(list(value), separators=(",", ":"))
     if isinstance(value, float) and value.is_integer():

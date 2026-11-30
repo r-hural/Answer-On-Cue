@@ -187,6 +187,7 @@ describe('QuickPage: ready', () => {
         prep_seconds: 30,
         answer_seconds: 120,
         question_audio: { mode: 'premium' },
+        answer_start: 'speech',
       },
     })
   })

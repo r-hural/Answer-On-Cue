@@ -224,6 +224,7 @@ kbd { font: 600 var(--fs-12) / 1 var(--font-ui); padding: 3px 6px; border-radius
 .input[aria-invalid="true"] { border-color: var(--red-600); }
 .field .error-text { font-size: var(--fs-13); color: var(--red-700); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+input[type="range"] { accent-color: var(--accent); }
 .check { display: flex; gap: var(--s-3); align-items: flex-start; font-size: var(--fs-15); }
 .check input { margin-top: 2px; flex: none; }
 .choice-group { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -993,3 +994,36 @@ body:has(> .scrim) { height: 100vh; height: 100dvh; overflow: hidden; }
 /* A chart of more than seven rounds keeps its drawn width and scrolls (it opens at the newest round). */
 .chart-scroll.long { overflow-x: auto; }
 .chart-scroll.long > .trend.wide { max-width: none; }
+
+/* Settings, Languages: ruled rows with one fixed checkbox column, so every box sits on the same line. */
+.lang-rows { list-style: none; padding: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-raised); overflow: hidden; }
+.lang-rows > li { padding: var(--s-4) var(--s-5); border-top: 1px solid var(--line); }
+.lang-rows > li:first-child { border-top: 0; }
+.lang-head { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: var(--s-3); align-items: center; cursor: pointer; }
+.lang-head:has(input:disabled) { cursor: default; }
+.lang-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); }
+.lang-meta { font-size: var(--fs-13); color: var(--text-3); }
+/* Everything below the name lines up with the name, not with the checkbox. */
+.lang-body { margin-left: calc(18px + var(--s-3)); }
+.lang-body > .hint { margin-top: var(--s-1); }
+.lang-voice > .fields { margin-top: var(--s-4); grid-template-columns: 180px minmax(0, 1fr); }
+.lang-voice > .fields:has(> .field:only-child .btn) { grid-template-columns: minmax(0, 335px); }
+.lang-voice > .hint { margin-top: var(--s-2); }
+.lang-voice > .actions { margin: var(--s-4) 0 var(--s-1); }
+.lang-voice > .actions .push { margin-left: auto; }
+/* The sample button sits beside the select whose voice it plays. */
+.voice-pick { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.voice-pick .select { flex: 1 1 180px; min-width: 0; }
+.voice-pick .btn { flex: none; }
+@media (max-width: 560px) {
+  .lang-voice > .fields { grid-template-columns: 1fr; }
+  .lang-voice > .actions .push { margin-left: 0; }
+}
+
+/* A checkbox sits with the fields it controls, and a hint with its checkbox (Round defaults, question audio). */
+.options + .fields { margin-top: var(--s-3); }
+.options + .hint { display: block; margin-top: var(--s-1); }
+.hint + .fields, .hint + .field { margin-top: var(--s-5); }
+.set > .field + .hint { margin-top: var(--s-3); }
+/* A disabled field reads as unavailable: the pale surface and the muted text. */
+.input:disabled, .select:disabled { background: var(--n-50); color: var(--text-3); cursor: default; }

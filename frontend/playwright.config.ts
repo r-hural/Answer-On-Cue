@@ -52,6 +52,7 @@ export default defineConfig({
     micProject('mic-speech', 'speech_mid.wav', /mic\.speech\.spec\.ts/),
     micProject('mic-click', 'click_only.wav', /mic\.click\.spec\.ts/),
     micProject('exam', 'speech_mid.wav', /exam\.spec\.ts/),
+    micProject('round-settings', 'speech_mid.wav', /round-settings\.spec\.ts/),
     micProject('feedback', 'speech_mid.wav', /feedback\.spec\.ts/),
     micProject('follow-ups', 'speech_mid.wav', /follow-ups\.spec\.ts/),
     micProject('adaptive', 'click_only.wav', /adaptive\.spec\.ts/),

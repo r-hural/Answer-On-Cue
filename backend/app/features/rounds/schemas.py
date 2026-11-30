@@ -60,6 +60,9 @@ class Scope(BaseModel):
         return self
 
 
+AnswerStart = Literal["speech", "key"]
+
+
 class QuestionAudio(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -107,6 +110,7 @@ class RoundConfig(BaseModel):
     extension: ExtensionConfig = Field(default_factory=ExtensionConfig)
     immediate_repeat: bool = False  # "Answer again" after practice feedback; old rounds: off
     retry_round: bool = False  # the end-of-round retry round of answers below Good
+    answer_start: AnswerStart = "speech"  # "key": no listening in preparation; old rounds: speech
     band_bounds: tuple[int, int, int] | None = None  # filled from settings; client value ignored
     factual_weights: tuple[int, int] | None = None  # filled from settings; client value ignored
     # The subject's content language, recorded at creation; rounds created before it have none.

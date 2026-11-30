@@ -170,7 +170,8 @@ describe('SetupPage', () => {
     expect(screen.getByText('0 = answer at once')).toBeInTheDocument()
     expect(screen.getByLabelText('Answer time (s)')).toHaveValue(120)
     // the default question audio comes from the settings voice provider
-    expect(screen.getByLabelText('Read questions aloud')).toHaveValue('browser')
+    expect(screen.getByLabelText('Read questions aloud')).toBeChecked()
+    expect(await screen.findByLabelText('Voice engine')).toHaveValue('browser')
     expect(await screen.findByText('All settings work together.')).toBeInTheDocument()
     expect(screen.getByText('About 29 minutes')).toBeInTheDocument()
     expect(screen.getByText(/Questions: OpenAI gen-1 · assessment: Anthropic asm-1 · transcription: OpenAI gpt-transcribe\./)).toBeInTheDocument()
@@ -294,7 +295,7 @@ describe('SetupPage', () => {
     await screen.findByLabelText('Subject')
     await user.click(screen.getByRole('radio', { name: /Exam/ }))
     await user.selectOptions(screen.getByLabelText('Style'), 'open')
-    await user.selectOptions(screen.getByLabelText('Read questions aloud'), 'off')
+    await user.click(screen.getByLabelText('Read questions aloud'))
     const count = screen.getByLabelText('Main questions')
     await user.clear(count)
     await user.type(count, '3')
@@ -326,6 +327,7 @@ describe('SetupPage', () => {
         extension: { enabled: false, question_count: 3 },
         immediate_repeat: false,
         retry_round: true,
+        answer_start: 'speech',
       },
     })
     expect(JSON.parse(sessionStorage.getItem('aoc.practiceForm') as string)).toMatchObject({ feedback: 'exam', questionCount: 3 })
@@ -413,7 +415,7 @@ describe('SetupPage follow-ups', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText('Subject')
-    await user.selectOptions(screen.getByLabelText('Read questions aloud'), 'off')
+    await user.click(screen.getByLabelText('Read questions aloud'))
     const prep = screen.getByLabelText('Follow-up preparation in seconds')
     await user.clear(prep)
     await user.type(prep, '20')
@@ -510,7 +512,7 @@ describe('SetupPage: adaptive round and extension', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText('Subject')
-    await user.selectOptions(screen.getByLabelText('Read questions aloud'), 'off')
+    await user.click(screen.getByLabelText('Read questions aloud'))
     await user.click(screen.getByRole('radio', { name: /^Adaptive:/ }))
     await user.click(screen.getByRole('checkbox', { name: /^Adaptive extension/ }))
     const count = screen.getByLabelText('Extra questions')
@@ -608,7 +610,7 @@ describe('SetupPage: answer again and the retry round', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByLabelText('Subject')
-    await user.selectOptions(screen.getByLabelText('Read questions aloud'), 'off')
+    await user.click(screen.getByLabelText('Read questions aloud'))
     await user.click(screen.getByRole('checkbox', { name: /^Retry round/ }))
     const start = await screen.findByRole('button', { name: 'Check microphone and start' })
     await waitFor(() => expect(start).toBeEnabled())

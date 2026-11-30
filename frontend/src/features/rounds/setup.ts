@@ -1,4 +1,5 @@
 import type {
+  AnswerStart,
   DifficultyChoice,
   FeedbackTiming,
   QuestionAudio,
@@ -37,6 +38,10 @@ export interface SetupForm {
   /** Answer again after each practice feedback; follows the feedback timing while untouched. */
   immediateRepeat: boolean
   retryRound: boolean
+  /** Read the questions aloud; off: the question is only shown (the engine is kept for when it is on again). */
+  readAloud: boolean
+  /** How the answer starts: speech during preparation, or a key (Space, Answer now) or the end of preparation. */
+  answerStart: AnswerStart
   /** The chapter of a subject with two or more chapters; null otherwise (and in forms stored before chapters). */
   chapterId?: number | null
   /** The chapter's active topics, for counting a whole-chapter scope. */
@@ -73,6 +78,8 @@ export function defaultForm(): SetupForm {
     sourcePolicy: 'all',
     immediateRepeat: true,
     retryRound: true,
+    readAloud: true,
+    answerStart: 'speech',
     chapterId: null,
     chapterTopicIds: [],
   }
@@ -132,15 +139,33 @@ export function readStored(): SetupForm | null {
   try {
     const text = sessionStorage.getItem(STORAGE_KEY)
     if (!text) return null
-    const form = { ...defaultForm(), ...JSON.parse(text) } as SetupForm
+    const parsed = JSON.parse(text) as Partial<SetupForm>
+    const form = { ...defaultForm(), ...parsed } as SetupForm
+    // a form from before the read-aloud setting kept "off" in the engine
+    if (!('readAloud' in parsed) && parsed.audio === 'off') form.readAloud = false
     return form.sourcePolicy === 'expanded' ? { ...form, sourcePolicy: 'all' } : form
   } catch {
     return null
   }
 }
 
+/** The keys of the form stored in this tab (an old form's "off" engine counts as a stored read-aloud choice). */
+export function storedKeys(): Set<string> {
+  try {
+    const text = sessionStorage.getItem(STORAGE_KEY)
+    if (!text) return new Set()
+    const parsed = JSON.parse(text) as Record<string, unknown>
+    if (parsed === null || typeof parsed !== 'object') return new Set()
+    const keys = new Set(Object.keys(parsed))
+    if (!keys.has('readAloud') && parsed.audio === 'off') keys.add('readAloud')
+    return keys
+  } catch {
+    return new Set()
+  }
+}
+
 function audioOf(form: SetupForm): QuestionAudio {
-  if (form.audio === 'off') return { mode: 'off' }
+  if (!form.readAloud || form.audio === 'off') return { mode: 'off' }
   if (form.audio === 'browser') return { mode: 'browser' }
   return { mode: 'premium', provider: form.audio, voice: form.voice || null, rate: form.rate }
 }
@@ -175,6 +200,7 @@ export function toRoundCreate(form: SetupForm): RoundCreate {
       // Answer again needs practice feedback: the server refuses it with exam timing
       immediate_repeat: (form.immediateRepeat ?? true) && form.feedback === 'practice',
       retry_round: form.retryRound ?? true,
+      answer_start: form.answerStart ?? 'speech',
     },
   }
 }

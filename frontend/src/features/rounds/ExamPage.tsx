@@ -11,7 +11,7 @@ import { bindWake, ExamController, type ExamView } from './examController'
 import { FeedbackView } from './feedback/FeedbackView'
 import { GiveUpControl } from './feedback/GiveUpControl'
 import { getAttemptReport, type AttemptReport } from './reports'
-import { ExamActions, type ExamButton } from './exam/ExamActions'
+import { ExamActions, releaseFocus, type ExamButton } from './exam/ExamActions'
 import { ExamHeader } from './exam/ExamHeader'
 import { FailureNotice, FailureTimer } from './exam/FailurePanel'
 import { LevelBars } from './exam/LevelBars'
@@ -204,6 +204,8 @@ function ExamScreenBody({
   const prepMs = timers.prepSeconds * 1000
   const answerMs = timers.answerSeconds * 1000
   const followUpPart = round.part === 'followup'
+  /** "Press a key to start the answer": no listening in preparation. */
+  const keyMode = (round.config.answer_start ?? 'speech') === 'key'
   const stages = round.config.follow_ups?.enabled ? t.stagesFollowUp : t.stages
   const side = followUpPart && !feedbackPhase ? t.followUpOf(index + 1) : undefined
 
@@ -298,7 +300,14 @@ function ExamScreenBody({
   const stage = stageOf(view, round)
   const top = <RoundTop title={title} statuses={statuses} doneCount={doneCount} stage={stage} stages={stages} side={side} />
   const replayButton = audioOn && (
-    <button type="button" className="btn small replay" onClick={() => controller.replay()}>
+    <button
+      type="button"
+      className="btn small replay"
+      onClick={(event) => {
+        releaseFocus(event)
+        controller.replay()
+      }}
+    >
       {REPLAY_ICON}
       {t.actions.replayQuestion} <kbd>{t.keys.r}</kbd>
     </button>
@@ -356,7 +365,7 @@ function ExamScreenBody({
       <>
         <section className="panel exam-card exam-wait" aria-label={t.questionRegion}>
           <Loading>{t.question.preparing}</Loading>
-          <p className="muted">{t.question.helpPreparing}</p>
+          <p className="muted">{keyMode ? t.question.helpPreparingKey : t.question.helpPreparing}</p>
         </section>
         <ExamActions
           primary={{ label: t.question.readMyself, wide: t.question.readMyselfWide, key: t.keys.enter, onClick: () => controller.readMyself(), disabled: view.busy }}
@@ -382,7 +391,15 @@ function ExamScreenBody({
           null,
         )}
         <div className="exam-help">
-          <p>{view.reading ? t.question.helpReading : t.question.helpText}</p>
+          <p>
+            {view.reading
+              ? keyMode
+                ? t.question.helpReadingKey
+                : t.question.helpReading
+              : keyMode
+                ? t.question.helpTextKey
+                : t.question.helpText}
+          </p>
           <LevelBars levels={view.levels} listening={false} />
         </div>
         <ExamActions
@@ -392,14 +409,15 @@ function ExamScreenBody({
       </>
     )
   } else if (phase === 'preparation') {
-    const listening = view.listening !== 'off'
+    // key mode never listens, also while the view is still pending
+    const listening = !keyMode && view.listening !== 'off'
     const remaining = view.prepDeadline === null ? prepMs : remainingMs(view.prepDeadline, view.nowMs)
     const left = formatClock(remaining)
     body = (
       <>
         {card(
           <TimerRing
-            status={listening ? t.prep.listening : t.prep.notListening}
+            status={keyMode ? t.prep.keyStatus : listening ? t.prep.listening : t.prep.notListening}
             statusKind="listen"
             fraction={prepMs === 0 ? 0 : remaining / prepMs}
             clock={left}
@@ -411,7 +429,11 @@ function ExamScreenBody({
         )}
         <div className="exam-help">
           <p>
-            {!listening
+            {keyMode
+              ? followUpPart && round.config.feedback_timing !== 'exam'
+                ? t.followUp.helpPrepKey
+                : t.prep.helpKey
+              : !listening
               ? t.prep.helpTimerOnly
               : followUpPart
                 ? round.config.feedback_timing === 'exam'

@@ -62,7 +62,7 @@ function show() {
 }
 
 describe('LanguagesSection', () => {
-  it('lists the seven languages', async () => {
+  it('lists the seven languages in alphabetical order', async () => {
     backend()
     show()
     expect(screen.getByRole('heading', { level: 2, name: 'Languages' })).toBeInTheDocument()
@@ -70,20 +70,21 @@ describe('LanguagesSection', () => {
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(7))
     const items = within(list).getAllByRole('listitem')
     expect(items.map((item) => within(item).getByRole('strong').textContent)).toEqual([
-      'Polish',
       'English',
-      'German',
       'French',
-      'Spanish',
+      'German',
       'Italian',
+      'Polish',
+      'Spanish',
       'Ukrainian',
     ])
-    expect(within(items[0]).getByText('polski')).toBeInTheDocument()
-    expect(within(items[1]).queryByText('English', { selector: '.muted' })).toBeNull()
+    const [english, , , , polish] = items
+    expect(within(polish).getByText('polski')).toBeInTheDocument()
+    expect(within(english).queryByText('English', { selector: '.muted' })).toBeNull()
     expect(screen.getByRole('checkbox', { name: 'Enable Polish' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Enable English' })).not.toBeChecked()
-    expect(within(items[0]).getByRole('radio', { name: 'Default' })).toBeInTheDocument()
-    expect(within(items[1]).queryByRole('radio')).toBeNull()
+    expect(within(polish).getByLabelText('Voice engine')).toHaveDisplayValue('Default')
+    expect(within(english).queryByLabelText('Voice engine')).toBeNull()
   })
 
   it('enables a language', async () => {
@@ -133,9 +134,9 @@ describe('LanguagesSection', () => {
     const seen = backend()
     show()
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Enable English' }))
-    const english = screen.getAllByRole('listitem')[1]
-    await within(english).findByRole('radio', { name: 'Browser voice' })
-    await userEvent.click(within(english).getByRole('radio', { name: 'Browser voice' }))
+    const english = screen.getAllByRole('listitem')[0]
+    await within(english).findByLabelText('Voice engine')
+    await userEvent.selectOptions(within(english).getByLabelText('Voice engine'), 'Browser voice')
     await userEvent.click(within(english).getByRole('button', { name: 'Save voice' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save rate' }))
     await screen.findByText('Speech rate saved.')

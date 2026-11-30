@@ -167,6 +167,8 @@ export const roundStrings = {
       helpPrep:
         'Start speaking whenever you’re ready: recording starts by itself when you speak. Feedback on your main answer comes after this follow-up.',
       helpPrepExam: 'Start speaking whenever you’re ready: recording starts by itself when you speak.',
+      helpPrepKey:
+        'Press Space or Answer now when you are ready: recording starts then, or by itself when the preparation time ends. Feedback on your main answer comes after this follow-up.',
     },
     difficulties: { recall: 'Basic recall', apply: 'Explanation and application', analysis: 'Deeper analysis' } as Record<
       string,
@@ -196,6 +198,10 @@ export const roundStrings = {
       helpReading:
         'The question is being read aloud. Preparation time starts when the reading ends, and the microphone is not listening yet. Prefer to read it yourself? Start preparation now.',
       helpText: 'Read the question. Preparation starts in a moment, and the microphone is not listening yet.',
+      helpPreparingKey: 'The question appears together with its voice in a moment. Preparation time has not started.',
+      helpReadingKey:
+        'The question is being read aloud. Preparation time starts when the reading ends. Prefer to read it yourself? Start preparation now.',
+      helpTextKey: 'Read the question. Preparation starts in a moment.',
       notListening: 'Not listening',
       readMyself: 'Read it myself',
       readMyselfWide: ', start preparation',
@@ -211,6 +217,9 @@ export const roundStrings = {
       helpTimerOnly:
         'The app cannot listen during preparation right now, so recording will not start when you speak. Press Answer now when you are ready, or wait for the time to end: recording then starts by itself.',
       answerNow: 'Answer now',
+      keyStatus: 'Ready when you are',
+      helpKey:
+        'Press Space or Answer now when you are ready: recording starts then, or by itself when the preparation time ends. Nothing is recorded while you prepare.',
     },
     recording: {
       status: 'Recording',
@@ -469,6 +478,13 @@ export const roundStrings = {
     audio: 'Question audio',
     readAloud: 'Read questions aloud',
     audioOff: 'Off (text only)',
+    voiceEngine: 'Voice engine',
+    readAloudHint: 'Off: the question is only shown on the screen.',
+    answerStart: 'How the answer starts',
+    answerStartSpeech: 'Start speaking',
+    answerStartSpeechText: ': recording starts by itself when you speak during preparation',
+    answerStartKey: 'Press a key to start the answer',
+    answerStartKeyText: ': recording starts when you press Space or Answer now, or when the preparation time ends',
     audioPiper: 'Piper voice (local)',
     audioAzure: 'Azure voice',
     audioBrowser: 'Browser voice',
@@ -702,6 +718,7 @@ export const roundStrings = {
     followUps: 'follow-ups',
     voiceFree: (name: string) => `voice free (${name})`,
     voicePaid: (usd: string, name: string) => `voice about ${usd} (${name})`,
+    voiceOff: 'questions not read aloud',
     monthOf: (spent: string, ceiling: string) => `This month: ${spent} of ${ceiling}.`,
     monthSpent: (spent: string) => `This month: ${spent}.`,
     measured: 'Based on your last answers.',

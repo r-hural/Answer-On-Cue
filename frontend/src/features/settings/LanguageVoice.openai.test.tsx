@@ -75,7 +75,7 @@ function show(patch: Partial<ContentLanguage> = {}) {
 }
 
 async function chooseOpenAI() {
-  await userEvent.click(screen.getByRole('radio', { name: 'OpenAI Realtime' }))
+  await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'OpenAI Realtime')
 }
 
 afterEach(() => {
@@ -87,8 +87,8 @@ describe('the OpenAI Realtime voice in a language row', () => {
   it('lists OpenAI Realtime between Azure Speech and Browser voice', () => {
     backend()
     show()
-    const radios = screen.getAllByRole('radio')
-    expect(radios.map((radio) => radio.parentElement?.textContent)).toEqual([
+    const options = within(screen.getByLabelText('Voice engine')).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
       'Default',
       'Piper (local)',
       'Azure Speech',
@@ -102,7 +102,7 @@ describe('the OpenAI Realtime voice in a language row', () => {
     const { container } = show()
     await chooseOpenAI()
     await waitFor(() =>
-      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      expect(within(screen.getByLabelText('Voice')).getAllByRole('option').map((option) => option.textContent)).toEqual([
         'Marin (OpenAI Realtime, recommended) (no OpenAI key)',
         'Cedar (OpenAI Realtime, recommended) (no OpenAI key)',
         'Alloy (OpenAI Realtime) (no OpenAI key)',
@@ -111,7 +111,7 @@ describe('the OpenAI Realtime voice in a language row', () => {
     expect(container.querySelector('.notice.warn')).toHaveTextContent(
       'First add an OpenAI API key under API keys.',
     )
-    expect(screen.getByRole('button', { name: 'Listen' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Play sample' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Download' })).toBeNull()
   })
 
@@ -122,7 +122,7 @@ describe('the OpenAI Realtime voice in a language row', () => {
     expect(screen.queryByText(hint)).toBeNull()
     await chooseOpenAI()
     expect(screen.getByText(hint)).toHaveClass('hint')
-    await userEvent.click(screen.getByRole('radio', { name: 'Azure Speech' }))
+    await userEvent.selectOptions(screen.getByLabelText('Voice engine'), 'Azure Speech')
     expect(screen.queryByText(hint)).toBeNull()
   })
 
@@ -143,7 +143,7 @@ describe('the OpenAI Realtime voice in a language row', () => {
     await chooseOpenAI()
     await screen.findByRole('option', { name: /Cedar/ })
     await userEvent.selectOptions(screen.getByLabelText('Voice'), 'cedar')
-    await userEvent.click(screen.getByRole('button', { name: 'Listen' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play sample' }))
     await waitFor(() => expect(played).toEqual(['/api/voice/cache/abc.wav']))
     expect(seen[0]).toEqual({
       method: 'POST',
@@ -161,14 +161,14 @@ describe('the OpenAI Realtime voice in a language row', () => {
     const { container } = show()
     await chooseOpenAI()
     await screen.findByRole('option', { name: /Marin/ })
-    await userEvent.click(screen.getByRole('button', { name: 'Listen' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play sample' }))
     expect(await within(container).findByText(NOT_VERBATIM)).toBeInTheDocument()
   })
 
   it('keeps the saved OpenAI voice', async () => {
     backend({ installed: true })
     show({ voice_provider: 'openai', voice_name: 'cedar' })
-    expect(screen.getByRole('radio', { name: 'OpenAI Realtime' })).toBeChecked()
+    expect(screen.getByLabelText('Voice engine')).toHaveDisplayValue('OpenAI Realtime')
     await waitFor(() => expect(screen.getByLabelText('Voice')).toHaveValue('cedar'))
   })
 })

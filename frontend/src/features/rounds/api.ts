@@ -57,6 +57,8 @@ export type SourcePolicy = 'materials' | 'expanded' | 'outside'
 /** A round's pool: `all` draws every policy; `expanded` only in rounds from before the sources rework. */
 export type RoundSourcePolicy = 'materials' | 'all' | 'expanded'
 
+export type AnswerStart = 'speech' | 'key'
+
 export interface RoundConfig {
   round_type: RoundType
   scope: Scope
@@ -74,6 +76,8 @@ export interface RoundConfig {
   /** Old rounds have neither: then both are off. */
   immediate_repeat?: boolean
   retry_round?: boolean
+  /** Old rounds have none: then it is speech. */
+  answer_start?: AnswerStart
   band_bounds?: [number, number, number] | null
   factual_weights?: [number, number] | null
   /** The subject's content language, recorded at creation; rounds created before it have none. */

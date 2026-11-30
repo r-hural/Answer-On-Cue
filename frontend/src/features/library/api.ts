@@ -175,7 +175,12 @@ export const listSubjects = () => apiGet<Subject[]>('/subjects')
 export const getSubject = (id: number) => apiGet<Subject>(`/subjects/${id}`)
 export const createSubject = (name: string, description: string, language: string) =>
   apiSend<Subject>('POST', '/subjects', { name, description: description || null, language })
-export const listLanguages = () => apiGet<ContentLanguage[]>('/languages')
+/** Alphabetical by the English name, whatever order the server lists them in: every list and
+ * picker shows the same order. */
+export const listLanguages = () =>
+  apiGet<ContentLanguage[]>('/languages').then((rows) =>
+    [...rows].sort((a, b) => a.name_en.localeCompare(b.name_en, 'en')),
+  )
 export const deletionPreview = (id: number) =>
   apiGet<DeletionPreview>(`/subjects/${id}/deletion-preview`)
 /** The fingerprint ties the deletion to the summary that was shown; without it, it deletes as is. */

@@ -57,6 +57,14 @@ function Find-Python313 {
     return $null
 }
 
+# The demo video build's packages (scripts\check.ps1 runs its tests), in a tree that has a demo folder.
+function Install-DemoPackages {
+    $requirements = Join-Path $Root 'demo\requirements.txt'
+    if (Test-Path $requirements) {
+        Invoke-Native $VenvPython @('-m', 'pip', 'install', '-r', $requirements)
+    }
+}
+
 try {
     Start-Step 'Looking for Python 3.13'
     $found = Find-Python313
@@ -75,6 +83,7 @@ try {
     foreach ($file in $requirements) {
         Invoke-Native $VenvPython @('-m', 'pip', 'install', '-r', $file.FullName)
     }
+    Install-DemoPackages
 
     Start-Step 'Installing npm packages (npm ci)'
     Push-Location $Frontend

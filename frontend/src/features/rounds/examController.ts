@@ -169,6 +169,9 @@ export function bindWake(controller: ExamController, doc: Document = document, w
   }
 }
 
+/** The round starts each answer by a key (Space, Answer now) or the timer, never by speech. */
+const keyStart = (state: RoundState) => (state.config.answer_start ?? 'speech') === 'key'
+
 export class ExamController {
   private view: ExamView
   private readonly listeners = new Set<() => void>()
@@ -499,6 +502,11 @@ export class ExamController {
     rt.prepWallDeadline = this.wallNow() + prepMs
     this.set({ prepDeadline: deadline, nowMs: this.deps.now() })
     rt.prepTimer = setTimeout(() => void this.startAnswer('timer'), prepMs)
+    // "Press a key to start the answer": nothing listens; Space, Answer now or the timer start it
+    if (keyStart(state)) {
+      this.set({ listening: 'off' })
+      return
+    }
     void this.attachListening(rt)
   }
 
@@ -531,6 +539,8 @@ export class ExamController {
     const rt = this.rt
     if (!rt || rt.started) return
     rt.started = true
+    // a replay still playing would be recorded as part of the answer
+    rt.reading?.stop()
     if (rt.prepTimer) clearTimeout(rt.prepTimer)
     rt.prepTimer = null
     const session = await rt.sessionPromise

@@ -28,8 +28,8 @@ test.describe('Languages settings and the OpenAI Realtime voice', () => {
     )
     await page.goto('/settings#languages')
     const voices = (await (await listed).json()) as Voice[]
-    const polish = page.locator('section#languages').getByRole('listitem').first()
-    await expect(polish.getByRole('radio', { name: 'OpenAI Realtime', exact: true })).toBeEnabled()
+    const polish = page.locator('section#languages').getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: 'Enable Polish', exact: true }) })
+    await expect(polish.getByLabel('Voice engine', { exact: true })).toBeEnabled()
     return voices
   }
 
@@ -38,12 +38,12 @@ test.describe('Languages settings and the OpenAI Realtime voice', () => {
     const section = page.locator('section#languages')
     await expect(section.getByRole('list', { name: 'Content languages' }).getByRole('listitem')).toHaveCount(7)
     await expect(section.getByRole('checkbox', { name: 'Enable Polish', exact: true })).toBeChecked()
-    const polish = section.getByRole('listitem').first()
+    const polish = section.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: 'Enable Polish', exact: true }) })
     const openai = voices.filter((voice) => voice.provider === 'openai')
     expect(openai).toHaveLength(10)
-    await polish.getByRole('radio', { name: 'OpenAI Realtime', exact: true }).check()
+    await polish.getByLabel('Voice engine', { exact: true }).selectOption({ label: 'OpenAI Realtime' })
     await expect(polish.locator('select#voice-pl option')).toHaveCount(10)
-    const listen = polish.getByRole('button', { name: 'Listen', exact: true })
+    const listen = polish.getByRole('button', { name: 'Play sample', exact: true })
     if (openai.every((voice) => !voice.installed)) {
       test.info().annotations.push({ type: 'case', description: 'no OpenAI key on the e2e server' })
       await expect(polish.getByText('First add an OpenAI API key under API keys.', { exact: true })).toBeVisible()
@@ -69,8 +69,8 @@ test.describe('Languages settings and the OpenAI Realtime voice', () => {
       return route.fulfill({ json: languages.find((row) => row.code === code) })
     })
     await openLanguages(page)
-    const polish = page.locator('section#languages').getByRole('listitem').first()
-    await polish.getByRole('radio', { name: 'OpenAI Realtime', exact: true }).check()
+    const polish = page.locator('section#languages').getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: 'Enable Polish', exact: true }) })
+    await polish.getByLabel('Voice engine', { exact: true }).selectOption({ label: 'OpenAI Realtime' })
     const select = polish.locator('select#voice-pl')
     await expect(select).toBeEnabled()
     await select.selectOption({ label: (await select.locator('option', { hasText: /^Cedar \(/ }).textContent()) ?? '' })
@@ -83,8 +83,8 @@ test.describe('Languages settings and the OpenAI Realtime voice', () => {
     expect(sent[0].body).toEqual({ voice_provider: 'openai', voice_name: 'cedar' })
 
     await page.reload()
-    const again = page.locator('section#languages').getByRole('listitem').first()
-    await expect(again.getByRole('radio', { name: 'OpenAI Realtime', exact: true })).toBeChecked()
+    const again = page.locator('section#languages').getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: 'Enable Polish', exact: true }) })
+    await expect(again.getByLabel('Voice engine', { exact: true })).toHaveValue('openai')
     await expect(again.locator('select#voice-pl')).toHaveValue('cedar')
     expect(seen.filter((request) => request.method === 'PUT' && request.url.includes('/api/languages'))).toHaveLength(1)
   })

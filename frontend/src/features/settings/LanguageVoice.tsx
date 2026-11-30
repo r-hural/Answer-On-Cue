@@ -171,47 +171,79 @@ export function LanguageVoice({
     defaultLine = l.defaultPolish(providerLabel(globalProvider), globalVoice)
   }
 
+  const sample = provider !== 'default' && (
+    <button
+      type="button"
+      className="btn"
+      onClick={preview}
+      disabled={provider !== 'browser' && !current?.installed}
+    >
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 8v4h3l4 3V5L6 8H3z" />
+        <path d="M13.5 7.5a3.5 3.5 0 0 1 0 5" />
+      </svg>
+      {s.preview}
+    </button>
+  )
+  const hasVoiceList = provider !== 'default' && provider !== 'browser'
+
   return (
-    <div className="mt-4">
-      <fieldset>
-        <legend>{s.provider}</legend>
-        <div className="choice-group">
-          {CHOICES.map((name) => (
-            <label key={name} className="choice">
-              <input
-                type="radio"
-                name={`voice-provider-${code}`}
-                checked={provider === name}
-                onChange={() => chooseProvider(name)}
-              />
-              {providerLabel(name)}
-            </label>
-          ))}
+    <div className="lang-voice">
+      <div className="fields">
+        <div className="field">
+          <label className="label" htmlFor={`voice-provider-${code}`}>
+            {s.provider}
+          </label>
+          <div className="voice-pick">
+            <select
+              className="select"
+              id={`voice-provider-${code}`}
+              value={provider}
+              onChange={(event) => chooseProvider(event.target.value as Choice)}
+            >
+              {CHOICES.map((name) => (
+                <option key={name} value={name}>
+                  {providerLabel(name)}
+                </option>
+              ))}
+            </select>
+            {/* No voice list for the browser voice: the sample button sits by the engine. */}
+            {provider === 'browser' && sample}
+          </div>
         </div>
-      </fieldset>
-      {provider === 'default' && <p className="hint">{defaultLine}</p>}
-      {provider !== 'default' && provider !== 'browser' && (
-        <div className="fields mt-5">
+        {hasVoiceList && (
           <div className="field">
             <label className="label" htmlFor={`voice-${code}`}>
               {s.voice}
             </label>
-            <select
-              className="select"
-              id={`voice-${code}`}
-              value={voice}
-              onChange={(event) => setChosen(event.target.value)}
-            >
-              {own.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {candidate.label}
-                  {candidate.installed ? '' : provider === 'openai' ? o.noKey : s.notInstalled}
-                </option>
-              ))}
-            </select>
+            <div className="voice-pick">
+              <select
+                className="select"
+                id={`voice-${code}`}
+                value={voice}
+                onChange={(event) => setChosen(event.target.value)}
+              >
+                {own.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.label}
+                    {candidate.installed ? '' : provider === 'openai' ? o.noKey : s.notInstalled}
+                  </option>
+                ))}
+              </select>
+              {sample}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
+      {provider === 'default' && <p className="hint">{defaultLine}</p>}
       {azureMissing && (
         <Notice kind="warn" className="mt-5">
           {s.azureMissing}
@@ -223,31 +255,7 @@ export function LanguageVoice({
         </Notice>
       )}
       {provider === 'openai' && <p className="hint">{o.hint}</p>}
-      {provider !== 'default' && (
-        <div className="actions">
-          <button
-            type="button"
-            className="btn"
-            onClick={preview}
-            disabled={provider !== 'browser' && !current?.installed}
-          >
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 8v4h3l4 3V5L6 8H3z" />
-              <path d="M13.5 7.5a3.5 3.5 0 0 1 0 5" />
-            </svg>
-            {s.preview}
-          </button>
-        </div>
-      )}
-      <div className="actions mt-3">
+      <div className="actions">
         {needsDownload && (
           <button type="button" className="btn" onClick={download_} disabled={running}>
             {s.download}
@@ -297,7 +305,7 @@ export function LanguageVoice({
         >
           {s.save}
         </button>
-        <button type="button" className="btn" onClick={refresh}>
+        <button type="button" className="btn quiet push" onClick={refresh}>
           {l.refresh}
         </button>
       </div>

@@ -18,6 +18,21 @@ export interface Preferences {
   round_question_count: number
   round_prep_seconds: number
   round_answer_seconds: number
+  /** The other round defaults; an older server (and test mocks) have none of them. */
+  round_read_aloud?: boolean
+  round_answer_start?: 'speech' | 'key'
+  round_feedback_timing?: 'practice' | 'exam'
+  round_type?: 'standard' | 'adaptive'
+  round_source_policy?: 'materials' | 'all'
+  round_style?: 'short' | 'open' | 'mixed'
+  round_difficulty?: 'recall' | 'apply' | 'analysis' | 'mixed'
+  round_follow_ups?: boolean
+  round_follow_up_prep_seconds?: number
+  round_follow_up_answer_seconds?: number
+  round_extension?: boolean
+  round_extension_count?: number
+  round_immediate_repeat?: boolean
+  round_retry_round?: boolean
   spending_ceiling_usd?: number // 0: no ceiling
 }
 

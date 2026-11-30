@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { round } from './rounds.mocks'
 import {
   availableCount,
@@ -6,6 +6,7 @@ import {
   estimateMinutes,
   invalidTimers,
   readStored,
+  storedKeys,
   setupConflict,
   setupNotice,
   timersOf,
@@ -81,6 +82,7 @@ describe('toRoundCreate', () => {
         extension: { enabled: false, question_count: 3 },
         immediate_repeat: true,
         retry_round: true,
+        answer_start: 'speech',
       },
     })
   })
@@ -308,5 +310,48 @@ describe('practice sources', () => {
   it('always sends source_policy', () => {
     expect(toRoundCreate(form()).config.source_policy).toBe('all')
     expect(toRoundCreate(form({ sourcePolicy: 'materials' })).config.source_policy).toBe('materials')
+  })
+})
+
+describe('read aloud and the answer mode', () => {
+  afterEach(() => sessionStorage.clear())
+  const store = (value: unknown) => sessionStorage.setItem('aoc.practiceForm', JSON.stringify(value))
+
+  it('starts with reading on and the speech start', () => {
+    expect(defaultForm()).toMatchObject({ readAloud: true, answerStart: 'speech' })
+  })
+
+  it('sends the answer mode', () => {
+    expect(toRoundCreate(form({ answerStart: 'key' })).config.answer_start).toBe('key')
+    expect(toRoundCreate(form()).config.answer_start).toBe('speech')
+  })
+
+  it('sends no voice while reading is off or the engine is unresolved', () => {
+    expect(toRoundCreate(form({ readAloud: false, audio: 'piper', voice: 'v' })).config.question_audio).toEqual({ mode: 'off' })
+    expect(toRoundCreate(form({ readAloud: true, audio: 'off' })).config.question_audio).toEqual({ mode: 'off' })
+    expect(toRoundCreate(form({ readAloud: true, audio: 'browser' })).config.question_audio).toEqual({ mode: 'browser' })
+  })
+
+  it('reads an old stored "off" engine as reading off', () => {
+    store({ audio: 'off' })
+    expect(readStored()?.readAloud).toBe(false)
+    store({ audio: 'piper' })
+    expect(readStored()?.readAloud).toBe(true)
+    store({ questionCount: 4 })
+    expect(readStored()?.readAloud).toBe(true)
+    store({ audio: 'off', readAloud: true })
+    expect(readStored()?.readAloud).toBe(true)
+  })
+
+  it('names the stored keys', () => {
+    expect(storedKeys()).toEqual(new Set())
+    store({ questionCount: 4 })
+    expect(storedKeys()).toEqual(new Set(['questionCount']))
+    store({ audio: 'off' })
+    expect(storedKeys()).toEqual(new Set(['audio', 'readAloud']))
+    store({ audio: 'piper' })
+    expect(storedKeys()).toEqual(new Set(['audio']))
+    sessionStorage.setItem('aoc.practiceForm', '{broken')
+    expect(storedKeys()).toEqual(new Set())
   })
 })

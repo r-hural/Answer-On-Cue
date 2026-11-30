@@ -5,12 +5,12 @@ import { type Preferences, fetchPreferences } from './api'
 import { KeysSection } from './KeysSection'
 import { LanguagesSection } from './LanguagesSection'
 import { ModelsSection } from './ModelsSection'
+import { RoundDefaultsSection } from './RoundDefaultsSection'
 import { ScoringSection } from './ScoringSection'
 import { SpendingSection } from './SpendingSection'
 import { StorageSection } from './StorageSection'
 import { Notice } from '../../ui/Notice'
 import { settingsStrings } from './strings'
-import { TimingSection } from './TimingSection'
 
 interface Loaded {
   status: ProvidersStatus
@@ -22,7 +22,7 @@ const SECTIONS = [
   { id: 'models', label: settingsStrings.models.title },
   { id: 'languages', label: settingsStrings.languages.title },
   { id: 'scoring', label: settingsStrings.scoring.title },
-  { id: 'targets', label: settingsStrings.timing.title },
+  { id: 'targets', label: settingsStrings.roundDefaults.title },
   { id: 'storage', label: settingsStrings.storage.title },
   { id: 'spending', label: settingsStrings.spending.title },
   { id: 'privacy', label: settingsStrings.privacy },
@@ -100,7 +100,7 @@ export function SettingsPage() {
             onPreferences={onSaved}
           />
           <ScoringSection preferences={data.preferences} onSaved={onSaved} />
-          <TimingSection preferences={data.preferences} onSaved={onSaved} />
+          <RoundDefaultsSection preferences={data.preferences} onSaved={onSaved} />
           <StorageSection />
           <SpendingSection preferences={data.preferences} onSaved={onSaved} />
           <section className="set" id="privacy" aria-labelledby="privacy-title">

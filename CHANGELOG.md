@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.4
+
+- Round defaults: a new Settings section sets the defaults for new rounds (number, style,
+  difficulty and source of questions, round type, feedback timing, follow-ups, timers, answering
+  again and retries). The round setup page starts from them, and quick practice uses the question
+  count, the timers, reading aloud and the answer mode.
+- Reading questions aloud can be turned off for a round: the question is then only shown on the
+  screen.
+- A new way to start the answer: "Press a key to start the answer". Recording starts when you
+  press Space or "Answer now", or when the preparation time ends, and nothing is recorded while
+  you prepare. Starting to speak remains the default.
+- Languages are listed in one alphabetical order everywhere, and the Languages section in
+  Settings is tidier.
+- README: demo video, screenshots and feature overview; repository description and topics updated.
+
 ## 0.1.3
 
 - The app now opens at `http://answer-on-cue.localhost:8770` instead of `http://127.0.0.1:8770`.
