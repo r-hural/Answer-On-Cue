@@ -1,4 +1,5 @@
 import { apiGet, apiSend, apiUpload } from '../../api/client'
+import type { JobEstimate } from '../costs/api'
 
 export interface Subject {
   id: number
@@ -71,6 +72,8 @@ export interface Document {
   latest_version: Version
   version_count: number
   chapter_id?: number | null
+  /** "book" or "qa" (an imported set of questions and answers); missing on an older server: a book. */
+  kind?: string
 }
 
 export interface Passage {
@@ -121,6 +124,8 @@ export interface Topic {
   /** Active and needs-review questions per source policy. */
   question_counts?: Partial<Record<'materials' | 'expanded' | 'outside', number>>
   chapter_id?: number | null
+  /** Its material is only imported questions and answers; missing on an older server: false. */
+  qa_only?: boolean
 }
 
 export interface SplitPart {
@@ -164,10 +169,73 @@ export interface Job {
   document_title: string | null
   /** The chapter the job worked in, when known. */
   chapter_id?: number | null
+  /** What the job did so far, by kind; missing on an older server. */
+  summary?: Record<string, unknown>
 }
 
 export const EXTRACT_KIND = 'topics.extract'
 export const GENERATE_KIND = 'questions.generate'
+export const IMPORT_KIND = 'questions.import'
+export const QA_KIND = 'qa'
+
+/** One row of a checked file of questions and answers. */
+export interface QaRow {
+  row: number
+  question: string
+  answer: string
+  answer_chars: number
+  topic: string | null
+  status: 'ok' | 'problem' | 'duplicate'
+  problems: string[]
+  duplicate_of_row: number | null
+  duplicate_in_bank: boolean
+}
+
+/** What importing the file would do; nothing is stored yet. */
+export interface QaPreview {
+  filename: string
+  format: string
+  title: string
+  rows_total: number
+  importable: number
+  rows: QaRow[]
+  topics: { title: string; new: boolean; questions: number }[]
+  ignored_columns: string[]
+  ignored_lines: number
+  estimate: JobEstimate
+  fingerprint: string
+}
+
+export interface QaImportStarted {
+  job_id: number
+  document: Document
+  imported: number
+  skipped: number
+}
+
+export interface QaImportOptions {
+  title?: string
+  chapterName?: string
+}
+
+function qaForm(file: File, options?: QaImportOptions) {
+  const form = new FormData()
+  form.append('file', file)
+  const title = options?.title?.trim()
+  const chapterName = options?.chapterName?.trim()
+  if (title) form.append('title', title)
+  if (chapterName) form.append('chapter_name', chapterName)
+  return form
+}
+
+export const previewQaImport = (subjectId: number, file: File, options?: QaImportOptions) =>
+  apiUpload<QaPreview>(`/subjects/${subjectId}/qa-import/preview`, qaForm(file, options))
+/** Sends the file again with the preview's fingerprint: a changed file or bank answers 409 with the new preview. */
+export const startQaImport = (subjectId: number, file: File, fingerprint: string, options?: QaImportOptions) => {
+  const form = qaForm(file, options)
+  form.append('fingerprint', fingerprint)
+  return apiUpload<QaImportStarted>(`/subjects/${subjectId}/qa-import`, form)
+}
 
 export const PASSAGE_PAGE = 50
 

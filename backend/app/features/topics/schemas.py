@@ -19,6 +19,9 @@ class TopicOut(BaseModel):
     objectives: list[ObjectiveOut]
     passage_count: int
     question_count: int
+    # Has non-excluded passages, all of them in imported Q&A sets: never generated from by a
+    # subject- or chapter-wide generation.
+    qa_only: bool = False
     children: list["TopicOut"] = Field(default_factory=list)
     # the same count per source policy ("materials", "expanded", "outside"), every key present
     question_counts: dict[str, int] = Field(default_factory=dict)

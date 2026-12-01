@@ -7,6 +7,7 @@ export const costsStrings = {
     'follow_up.generate': 'Follow-up questions',
     'topics.extract': 'Topic extraction',
     'questions.generate': 'Question generation',
+    'questions.import': 'Question import',
     'voice.synthesize': 'Question voice',
     'voice.verify': 'Question voice check',
   } as Record<string, string>,
@@ -20,6 +21,8 @@ export const costsStrings = {
   generationLine: (questions: number, minutes: string, usd: string) =>
     `Estimate: ${questions} ${questions === 1 ? 'question' : 'questions'}, ${minutes} and ${usd} of AI usage.`,
   extractionLine: (usd: string) => `Analysing topics: about ${usd} of AI usage.`,
+  importLine: (questions: number, minutes: string, usd: string) =>
+    `AI key points for ${questions} ${questions === 1 ? 'question' : 'questions'}: ${minutes} and ${usd} of AI usage.`,
   onlyLeft: (left: string, ceiling: string) =>
     ` Only ${left} is left of your ${ceiling} monthly ceiling.`,
   monthTitle: 'This month',

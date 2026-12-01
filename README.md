@@ -8,7 +8,7 @@ words). Summaries and trends show how you improve per subject and topic.
 [Install it with one PowerShell line.](#install)
 
 The interface is in English. The exam content (materials, questions, answers and feedback) can be
-in Polish, English, German, French, Spanish, Italian or Ukrainian, chosen per subject. Polish is
+in English, French, German, Italian, Polish, Spanish or Ukrainian, chosen per subject. Polish is
 enabled at first; turn on the others in Settings.
 
 - Windows 10 or 11 only. No administrator rights needed.
@@ -28,8 +28,8 @@ One oral exam practice round, from the question to the AI feedback.
 
 - **Oral exam preparation** for students: practise answering out loud from your own lecture notes
   instead of rereading them.
-- **Exam preparation in Polish** (egzamin ustny) or in English, German, French, Spanish, Italian
-  or Ukrainian, chosen per subject.
+- **Exam preparation in seven languages**: English, French, German, Italian, Polish, Spanish or
+  Ukrainian, chosen per subject, so each subject is practised in the language of its exam.
 - **Speaking practice** for students who learn a subject in their second language: you practise
   the subject and the language together, and your grammar mistakes are quoted and corrected.
 - **Fewer filler words** for native speakers: "um" and "basically" are counted and long pauses
@@ -110,7 +110,6 @@ One oral exam practice round, from the question to the AI feedback.
 - Windows 10 or 11 only.
 - It needs your own API key for the AI services; their use is billed by the provider (the app
   shows an estimate before each round).
-- It cannot import an official question list: questions come from your own materials.
 
 ## Install
 
@@ -135,8 +134,8 @@ shown masked). You need at least one key for the AI features:
 
 | Provider | Used for | What is sent |
 |---|---|---|
-| OpenAI | transcribing your spoken answers; generating questions and assessing answers (when OpenAI is chosen); reading questions aloud with an OpenAI voice (when chosen) | your answer recordings; excerpts of your materials, the questions, the transcripts; the question text |
-| Anthropic | generating questions and assessing answers (when Anthropic is chosen) | excerpts of your materials, the questions, the transcripts |
+| OpenAI | transcribing your spoken answers; generating questions and assessing answers (when OpenAI is chosen); reading questions aloud with an OpenAI voice (when chosen) | your answer recordings; excerpts of your materials, imported questions and answers, the questions, the transcripts; the question text |
+| Anthropic | generating questions and assessing answers (when Anthropic is chosen) | excerpts of your materials, imported questions and answers, the questions, the transcripts |
 | Azure Speech (optional) | reading questions aloud with an Azure voice | the question text |
 
 Reading questions aloud can also use Piper, a voice that runs on your computer (the voice model

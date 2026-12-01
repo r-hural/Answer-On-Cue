@@ -5,6 +5,7 @@ import {
   type DocumentDetail,
   type Subject,
   type VersionChange,
+  QA_KIND,
   applyVersion,
   discardVersion,
   getDocument,
@@ -158,6 +159,16 @@ export function NewVersionPage() {
       </Notice>
     )
   if (!subject || !detail) return <p className="muted">{libraryStrings.loading}</p>
+
+  if (detail.kind === QA_KIND)
+    return (
+      <Notice kind="warn">
+        <p>{libraryStrings.qaImport.noReplace}</p>
+        <p className="mt-2">
+          <Link to={documentHref}>{subject.name}</Link>
+        </p>
+      </Notice>
+    )
 
   const latest = detail.latest_version
   const n = change?.questions_to_review ?? 0

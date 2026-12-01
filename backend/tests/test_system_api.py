@@ -60,7 +60,7 @@ def root(monkeypatch, tmp_path) -> Path:
 
 
 class Github:
-    def __init__(self, monkeypatch, status=200, tag="v0.2.0", error=None):
+    def __init__(self, monkeypatch, status=200, tag="v99.0.0", error=None):
         self.calls: list[httpx2.Request] = []
         self.status, self.tag, self.error = status, tag, error
         monkeypatch.setattr(system_router, "http_client_factory", self.client)
@@ -95,10 +95,10 @@ def test_info_not_installed_makes_no_request(api, monkeypatch):
 
 
 def test_installed_newer_version(api, root, monkeypatch):
-    github = Github(monkeypatch, tag="v0.2.0")
+    github = Github(monkeypatch, tag="v99.0.0")
     data = api.get("/api/system/info").json()
     assert data["installed"] is True
-    assert data["latest"] == "0.2.0" and data["update_available"] is True
+    assert data["latest"] == "99.0.0" and data["update_available"] is True
     assert data["check_message"] is None and data["checked_at"]
     request = github.calls[0]
     assert str(request.url) == "https://api.github.com/repos/owner/releases/releases/latest"
@@ -256,7 +256,7 @@ def test_update_409_cases(api, root, monkeypatch, settings):
 
     service.reset_cache()
     (settings.data_dir / "update-check.json").unlink()
-    Github(monkeypatch, tag="v0.2.0")
+    Github(monkeypatch, tag="v99.0.0")
     (root / "updates").mkdir()
     lock = root / "updates" / "update.lock"
     lock.write_text("1", encoding="utf-8")
@@ -273,7 +273,7 @@ def test_update_409_cases(api, root, monkeypatch, settings):
 
 
 def test_update_happy_path(api, root, monkeypatch):
-    github = Github(monkeypatch, tag="v0.2.0")
+    github = Github(monkeypatch, tag="v99.0.0")
     monkeypatch.setenv("AOC_SERVER_PORT", "8770")
     monkeypatch.setenv("PSModulePath", r"C:\Program Files\PowerShell\Modules")
     calls = []
@@ -281,8 +281,8 @@ def test_update_happy_path(api, root, monkeypatch):
     exits = []
     monkeypatch.setattr(system_router, "exit_process", lambda: exits.append(1))
     response = api.post("/api/system/update", headers=GUARD)
-    assert response.status_code == 202 and response.json() == {"version": "0.2.0"}
-    installer = root / "updates" / "install-0.2.0.ps1"
+    assert response.status_code == 202 and response.json() == {"version": "99.0.0"}
+    installer = root / "updates" / "install-99.0.0.ps1"
     assert installer.read_text(encoding="utf-8") == "# installer"
     assert (root / "updates" / "update.lock").exists()
     ((args, kwargs),) = calls
@@ -306,7 +306,7 @@ def test_update_happy_path(api, root, monkeypatch):
     # A detached powershell.exe (no console) exits 0 without running the script.
     assert not kwargs["creationflags"] & getattr(subprocess, "DETACHED_PROCESS", 0x8)
     assert exits == []
-    assert github.calls[-1].url.path == "/owner/releases/releases/download/v0.2.0/install.ps1"
+    assert github.calls[-1].url.path == "/owner/releases/releases/download/v99.0.0/install.ps1"
 
 
 def test_update_from_release_source(api, root, monkeypatch, tmp_path):

@@ -22,6 +22,7 @@ TYPICAL_OUTPUT_TOKENS: dict[str, int] = {
     "questions.verify": 600,
     "topics.extract_section": 1500,
     "topics.consolidate": 1500,
+    "questions.import": 2000,
 }
 TYPICAL_OUTPUT_FALLBACK = 2000
 # A compressed recording (webm/ogg/mp4) of unknown length: about 32 kbit/s.
@@ -259,7 +260,8 @@ SYSTEM_CHARS = 3000  # a job prompt's fixed instructions
 CONSOLIDATE_CHARS_PER_SECTION = 1500  # the topic list one section adds to the consolidation
 QUESTION_OUTPUT_TOKENS = 500  # one generated question with its rubric
 QUESTION_CHARS = 1500  # one generated question with its rubric, sent back for verification
-SECONDS_PER_STEP = {"topics.extract": 30, "questions.generate": 40}
+SECONDS_PER_STEP = {"topics.extract": 30, "questions.generate": 40, "questions.import": 20}
+IMPORT_OUTPUT_TOKENS = 250  # the key points of one imported question
 
 
 def _passage_chars(session, ids: list[int]) -> int:
@@ -375,6 +377,23 @@ def estimate_job(
                 chars + SYSTEM_CHARS + count * QUESTION_CHARS,
                 typical_output("questions.verify"),
             )
+    elif kind == "questions.import":
+        # One call per batch of imported rows: their questions and answers plus the
+        # instructions in, the key points out.
+        batches = [
+            batch for index, batch in enumerate(params.get("batches") or []) if index not in done
+        ]
+        steps = len(batches)
+        for batch in batches:
+            count = batch.get("count", 0)
+            questions += count
+            amount += price_call(
+                provider,
+                model,
+                "generation",
+                batch.get("chars", 0) + SYSTEM_CHARS,
+                count * IMPORT_OUTPUT_TOKENS,
+            )
     month = month_state(session, settings, now=now, tz=tz)
     return JobEstimate(
         kind=kind,
@@ -441,8 +460,8 @@ def _extraction_sections(session, version) -> list[list[int]]:
 
     from app.features.topics.service import extraction_sections, refuse_replaced
 
-    if version.status != "imported":
-        return []
+    if version.status != "imported" or version.document.kind == "qa":
+        return []  # a Q&A set is never analysed
     try:
         refuse_replaced(session, version)  # an older version cannot be analysed
         return extraction_sections(session, version)

@@ -12,6 +12,7 @@ import {
   listPassages,
   setExclusion,
   setPassageExcluded,
+  QA_KIND,
 } from './api'
 import { Notice } from '../../ui/Notice'
 import { libraryStrings } from './strings'
@@ -33,9 +34,11 @@ function VersionHead({ info, subjectId }: { info: DocumentInfo; subjectId: numbe
         {v.versionOf(latest.version, info.version_count)}
         {latest.created_at && v.uploaded(shortDate(latest.created_at))}
       </p>
-      <Link className="btn" to={`/library/${subjectId}/documents/${info.id}/new-version`}>
-        {v.replace}
-      </Link>
+      {info.kind !== QA_KIND && (
+        <Link className="btn" to={`/library/${subjectId}/documents/${info.id}/new-version`}>
+          {v.replace}
+        </Link>
+      )}
     </div>
   )
 }

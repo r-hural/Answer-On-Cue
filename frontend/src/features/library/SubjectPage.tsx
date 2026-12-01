@@ -29,6 +29,8 @@ import { documentsIn, isChaptered } from './chapters'
 import { DeleteSubject } from './DeleteSubject'
 import { DocumentDetail } from './DocumentDetail'
 import { DocumentsPanel } from './DocumentsPanel'
+import { handOver } from './importHandoff'
+import { looksLikeQa } from './qaLook'
 import { JobsPanel } from './JobsPanel'
 import { MoveDocumentDialog } from './MoveDocumentDialog'
 import { CoverageBox } from '../progress/CoverageBox'
@@ -162,6 +164,8 @@ function SubjectView({ onLanguage }: { onLanguage: (code: string | null) => void
   const [uploadingName, setUploadingName] = useState<string | null>(null)
   const uploading = uploadingName !== null
   const [uploadError, setUploadError] = useState<string | null>(null)
+  /** A chosen file that looks like questions and answers: held until the learner decides. */
+  const [held, setHeld] = useState<{ file: File; kind: 'table' | 'blocks' } | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [moving, setMoving] = useState<Document | null>(null)
@@ -243,6 +247,21 @@ function SubjectView({ onLanguage }: { onLanguage: (code: string | null) => void
     }
   }, [ready, subjectId, chapterId, applyResults])
 
+  // ?job=<id> (back from an import) follows that task; the parameter goes, the chapter stays
+  const jobParam = Number(searchParams.get('job')) || null
+  useEffect(() => {
+    if (!ready || jobParam === null) return
+    attach(jobParam).catch(() => undefined)
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params)
+        next.delete('job')
+        return next
+      },
+      { replace: true },
+    )
+  }, [ready, jobParam, attach, setSearchParams])
+
   // ?generate=<version id> or ?generate=all opens the Generate panel with that choice
   const generateParam = searchParams.get('generate')
   const preset = generateParam === 'all' ? 'all' : Number(generateParam) || null
@@ -252,8 +271,21 @@ function SubjectView({ onLanguage }: { onLanguage: (code: string | null) => void
   const generateHref = (versionId: number) =>
     `?${chapterId === null ? '' : `chapter=${chapterId}&`}generate=${versionId}`
 
+  const importHref = `/library/${subjectId}/import-questions${chapterId === null ? '' : `?chapter=${chapterId}`}`
+
   const showChapter = (id: number | null) =>
     setSearchParams(id === null ? {} : { chapter: String(id) }, { replace: true })
+
+  /** The normal upload's entry: a file that looks like questions and answers waits for a choice. */
+  async function choose(file: File) {
+    setUploadError(null)
+    const kind = await looksLikeQa(file).catch(() => null)
+    if (kind) setHeld({ file, kind })
+    else {
+      setHeld(null)
+      await upload(file)
+    }
+  }
 
   async function upload(file: File) {
     setUploadingName(file.name)
@@ -425,7 +457,7 @@ function SubjectView({ onLanguage }: { onLanguage: (code: string | null) => void
             canRun={canRun}
             uploading={uploading}
             uploadError={uploadError}
-            onFile={upload}
+            onFile={(file) => void choose(file)}
             onOpen={setSelected}
             onExtract={extract}
             chapterField={{
@@ -440,6 +472,43 @@ function SubjectView({ onLanguage }: { onLanguage: (code: string | null) => void
             }}
             generateHref={generateHref}
             replaceHref={(id) => `/library/${subjectId}/documents/${id}/new-version`}
+            importHref={importHref}
+            notice={
+              held && (
+                <Notice kind="info" className="mt-4">
+                  <p>{libraryStrings.qaImport.looksLike}</p>
+                  <p className="small file-name">{held.file.name}</p>
+                  <div className="actions mt-2">
+                    <button
+                      className="btn small primary"
+                      type="button"
+                      onClick={() => {
+                        handOver(held.file)
+                        navigate(importHref)
+                      }}
+                    >
+                      {libraryStrings.qaImport.importInstead}
+                    </button>
+                    {held.kind === 'blocks' && (
+                      <button
+                        className="btn small"
+                        type="button"
+                        onClick={() => {
+                          const file = held.file
+                          setHeld(null)
+                          void upload(file)
+                        }}
+                      >
+                        {libraryStrings.qaImport.uploadAnyway}
+                      </button>
+                    )}
+                    <button className="btn small" type="button" onClick={() => setHeld(null)}>
+                      {libraryStrings.qaImport.cancel}
+                    </button>
+                  </div>
+                </Notice>
+              )
+            }
           />
           {selected !== null && (
             <DocumentDetail key={selected} versionId={selected} documentId={selectedDocument?.id} />

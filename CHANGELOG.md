@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+- Ready-made questions and answers: a subject can import a set of questions with their answers
+  from a CSV or TSV table (question, answer and an optional topic column) or from a text file
+  with `Q:`, `A:` and `Topic:` lines (UTF-8, up to 2 MB and 500 questions). The questions and
+  answers go into the question bank as written; the AI only derives the key points used to grade
+  an answer. The import page shows a preview and the estimated cost first, and nothing is stored
+  or paid for before you choose Import. Duplicates are skipped and reported.
+- Imported sets appear on the subject page with an "Imported" label and take part in rounds,
+  coverage, backup and deletion like other questions. An empty subject offers both starting
+  points: uploading materials or importing questions and answers.
+- When a file chosen for upload looks like questions and answers, the app offers to import it as
+  questions instead.
+- README and repository description: the content languages are listed alphabetically.
+
 ## 0.1.4
 
 - Round defaults: a new Settings section sets the defaults for new rounds (number, style,

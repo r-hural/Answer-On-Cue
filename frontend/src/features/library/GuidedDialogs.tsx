@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { plNbsp } from '../../i18n/polish'
-import { type Job, EXTRACT_KIND, GENERATE_KIND } from './api'
+import { type Job, EXTRACT_KIND, GENERATE_KIND, IMPORT_KIND } from './api'
 import { libraryStrings } from './strings'
 import { TopicDialog } from './TopicDialog'
 import type { EndedJob } from './useLiveJobs'
@@ -33,7 +33,7 @@ function markShown(id: number): void {
 /** A finished extraction offers questions; finished (or partly finished) generation offers a round. */
 export function offersDialog(job: Job): boolean {
   if (job.kind === EXTRACT_KIND) return job.status === 'done'
-  if (job.kind === GENERATE_KIND) return job.status === 'done' || job.status === 'partial'
+  if (job.kind === GENERATE_KIND || job.kind === IMPORT_KIND) return job.status === 'done' || job.status === 'partial'
   return false
 }
 
@@ -83,6 +83,7 @@ export function GuidedDialogs({ ended, hidden }: { ended: EndedJob[]; hidden: bo
     navigate(to)
   }
   const extract = current.kind === EXTRACT_KIND
+  const imported = current.kind === IMPORT_KIND
   const title = current.document_title ?? current.subject_name
   return createPortal(
     <TopicDialog key={current.id} titleId="guided-title" onCancel={close}>
@@ -106,6 +107,25 @@ export function GuidedDialogs({ ended, hidden }: { ended: EndedJob[]; hidden: bo
               onClick={() => go(generateHref(current, current.document_version_id))}
             >
               {c.generateQuestions}
+            </button>
+          </div>
+        </>
+      ) : imported ? (
+        <>
+          <h2 id="guided-title">{c.importReady}</h2>
+          <p className="content">
+            {plNbsp(title)}
+          </p>
+          <p className="small muted">{c.importReadyLead}</p>
+          <div className="actions">
+            <button className="btn" type="button" onClick={close}>
+              {c.notNow}
+            </button>
+            <button className="btn" type="button" onClick={() => go(`/library/${current.subject_id}/questions`)}>
+              {c.reviewQuestions}
+            </button>
+            <button className="btn primary" type="button" onClick={() => go(practiceHref(current))}>
+              {c.startRound}
             </button>
           </div>
         </>

@@ -3,7 +3,7 @@
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.features.chapters import service as chapters
@@ -133,6 +133,8 @@ def extraction_sections(session: Session, version: DocumentVersion) -> list[list
 
 def start_extraction(session: Session, document_version_id: int) -> AiJob:
     version = library.get_version(session, document_version_id)
+    if version.document.kind == library.QA_KIND:
+        raise HTTPException(409, library.QA_NO_EXTRACTION)
     if version.status != "imported":
         raise HTTPException(409, NOT_IMPORTED)
     refuse_replaced(session, version)
@@ -502,6 +504,26 @@ def topic_tree(
     return roots
 
 
+def qa_only_topic_ids(session: Session, topic_ids: list[int]) -> set[int]:
+    """The topics whose material is only imported questions and answers: they have
+    non-excluded passages, and all of them belong to documents of kind "qa". One statement."""
+    if not topic_ids:
+        return set()
+    rows = session.execute(
+        select(
+            TopicPassage.topic_id,
+            func.count(),
+            func.sum(case((Document.kind == library.QA_KIND, 1), else_=0)),
+        )
+        .join(SourcePassage, SourcePassage.id == TopicPassage.passage_id)
+        .join(DocumentVersion, DocumentVersion.id == SourcePassage.document_version_id)
+        .join(Document, Document.id == DocumentVersion.document_id)
+        .where(TopicPassage.topic_id.in_(topic_ids), SourcePassage.excluded.is_(False))
+        .group_by(TopicPassage.topic_id)
+    )
+    return {topic_id for topic_id, total, qa in rows if total and qa == total}
+
+
 def topics_out(session: Session, topics: list[Topic]) -> dict[int, TopicOut]:
     """Flat TopicOut per topic id, with objectives and counts; children are left empty."""
     ids = [t.id for t in topics]
@@ -519,6 +541,7 @@ def topics_out(session: Session, topics: list[Topic]) -> dict[int, TopicOut]:
             .group_by(TopicPassage.topic_id)
         ).all()
     )
+    qa_only = qa_only_topic_ids(session, ids)
     by_policy: dict[int, dict[str, int]] = {
         i: {"materials": 0, "expanded": 0, "outside": 0} for i in ids
     }
@@ -544,6 +567,7 @@ def topics_out(session: Session, topics: list[Topic]) -> dict[int, TopicOut]:
             question_count=sum(by_policy[t.id].values()),
             question_counts=by_policy[t.id],
             chapter_id=t.chapter_id,
+            qa_only=t.id in qa_only,
         )
         for t in topics
     }

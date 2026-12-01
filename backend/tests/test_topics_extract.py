@@ -101,7 +101,7 @@ def test_topics_objectives_terms_links_saved(db, api, fake):
     assert len(tree) == 3
     assert set(tree[0]) == {
         "id", "title", "description", "origin", "status", "objectives", "passage_count",
-        "question_count", "children", "question_counts", "chapter_id",
+        "question_count", "children", "question_counts", "chapter_id", "qa_only",
     }  # fmt: skip
     assert tree[0]["objectives"][0]["text"].startswith("Wyjaśnić")
     assert sum(t["passage_count"] for t in tree) == 9

@@ -2,6 +2,7 @@
 
 export const bankStrings = {
   title: 'Review questions',
+  imported: 'Imported',
   library: 'Library',
   crumb: 'Questions',
   loading: 'Loading…',

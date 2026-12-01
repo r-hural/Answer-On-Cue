@@ -57,7 +57,7 @@ def test_upgrade_creates_library_tables(tmp_path):
         t: {c["name"] for c in inspector.get_columns(t)} for t in inspector.get_table_names()
     }
     assert columns["document"] == {
-        "id", "subject_id", "title", "created_at", "updated_at", "chapter_id"
+        "id", "subject_id", "title", "created_at", "updated_at", "chapter_id", "kind"
     }  # fmt: skip
     assert columns["document_version"] == {
         "id", "document_id", "version", "filename", "stored_path", "mime", "size_bytes",

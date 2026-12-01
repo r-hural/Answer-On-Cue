@@ -28,6 +28,10 @@ class Document(TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     # No DB-level foreign key; the before_insert listener fills the subject's default chapter.
     chapter_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    # "book" (an uploaded study material) or "qa" (an imported set of questions and answers).
+    kind: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="book", server_default="book"
+    )
 
     subject: Mapped[Subject] = relationship(back_populates="documents")
     versions: Mapped[list["DocumentVersion"]] = relationship(

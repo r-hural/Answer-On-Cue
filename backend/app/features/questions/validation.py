@@ -99,8 +99,10 @@ def validate_question(
     existing_texts: list[str],
     *,
     policy: str = "materials",
+    min_points: int = POINTS_MIN,
 ) -> Validated:
     """allowed_passage_ids: the topic's linked, non-excluded passages. Returns a cleaned copy.
+    min_points: AI generation keeps the default of 2; the edit path accepts 1 (one-fact answers).
 
     Under "materials" every point is "source" and needs a valid passage; under "expanded"
     "expanded" points lose their passage ids (external knowledge has no document citation).
@@ -110,7 +112,7 @@ def validate_question(
     if not TEXT_MIN <= len(q.text) <= TEXT_MAX:
         return Validated(None, REASON_TEXT)
     points = q.rubric.essential_points
-    if not POINTS_MIN <= len(points) <= POINTS_MAX:
+    if not min_points <= len(points) <= POINTS_MAX:
         return Validated(None, REASON_POINTS)
     if any(not (math.isfinite(p.weight) and p.weight > 0) for p in points):
         return Validated(None, REASON_WEIGHT)

@@ -113,11 +113,13 @@ export function TopicsPanel({
 type GenerationPolicy = NonNullable<GenerateOptions['source_policy']>
 const POLICIES: GenerationPolicy[] = ['materials', 'expanded', 'outside']
 
-/** Active topics and their active children, as generation covers them. */
+/** Active topics and their active children, as generation covers them; a topic whose material
+ * is only imported questions and answers is never generated for from here. */
 function activeTopics(topics: Topic[]): Topic[] {
   return topics
     .filter((topic) => topic.status === 'active')
     .flatMap((topic) => [topic, ...(topic.children ?? []).filter((child) => child.status === 'active')])
+    .filter((topic) => topic.qa_only !== true)
 }
 
 /** The topics without a question under the policy (active or needs review). */

@@ -15,7 +15,7 @@ from app.features.costs.spending import counted, month_bounds, month_of, month_s
 from app.features.library.models import Subject
 from app.features.providers.models import UsageEventRow as U
 
-LIBRARY_OPERATIONS = ("topics.extract", "questions.generate")
+LIBRARY_OPERATIONS = ("topics.extract", "questions.generate", "questions.import")
 VOICE_OPERATIONS = ("voice.synthesize", "voice.verify")
 MONTHS_SHOWN = 12
 UNLINKED = "unlinked"

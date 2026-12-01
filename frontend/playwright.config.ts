@@ -59,6 +59,7 @@ export default defineConfig({
     micProject('repetition', 'click_only.wav', /repetition\.spec\.ts/),
     micProject('recovery', 'click_only.wav', /recovery\.spec\.ts/),
     micProject('content-language', 'speech_mid.wav', /content-language\.spec\.ts/),
+    micProject('fixed-qa', 'speech_mid.wav', /fixed-qa\.spec\.ts/),
     {
       name: 'mic-denied',
       testMatch: /mic\.denied\.spec\.ts/,

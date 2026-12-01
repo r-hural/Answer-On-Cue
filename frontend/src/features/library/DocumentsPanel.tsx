@@ -1,7 +1,7 @@
 import { EstimateLine } from '../costs/EstimateLine'
-import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { type Chapter, type Document, type Job, EXTRACT_KIND } from './api'
+import { type Chapter, type Document, type Job, EXTRACT_KIND, QA_KIND } from './api'
 import { ChapterName } from './ChapterTabs'
 import { awaitsQuestions } from './chapters'
 import { UploadIcon } from './UploadIcon'
@@ -10,6 +10,7 @@ import { libraryStrings } from './strings'
 
 const s = libraryStrings.subject
 const c = libraryStrings.chapters
+const q = libraryStrings.qaImport
 
 export interface ChapterFieldProps {
   value: string
@@ -21,7 +22,7 @@ export interface ChapterFieldProps {
 }
 
 /** The optional chapter of the next upload: an existing chapter's name, a new name, or empty. */
-function ChapterField({ value, onChange, names, defaultChapter }: ChapterFieldProps) {
+export function ChapterField({ value, onChange, names, defaultChapter }: ChapterFieldProps) {
   return (
     <div className="field mt-4">
       <label className="label" htmlFor="upload-chapter">
@@ -131,6 +132,8 @@ export function DocumentsPanel({
   onMove,
   generateHref,
   replaceHref,
+  importHref,
+  notice,
 }: {
   documents: Document[]
   jobs: Job[]
@@ -147,10 +150,16 @@ export function DocumentsPanel({
   generateHref: (versionId: number) => string
   /** Where a row's "Replace" leads: the document's new-version page. Without it, no link. */
   replaceHref?: (documentId: number) => string
+  /** Where "Import questions and answers" leads. Without it, no link. */
+  importHref?: string
+  /** Shown under the drop zone: the hint for a file that looks like questions and answers. */
+  notice?: ReactNode
 }) {
   const liveFor = (versionId: number) =>
     jobs.some((job) => job.kind === EXTRACT_KIND && job.document_version_id === versionId && isLive(job))
   const empty = documents.length === 0
+  // An empty subject offers both starting points: an upload and an import of questions.
+  const twoStarts = empty && importHref !== undefined
 
   return (
     <section id="documents" aria-labelledby="documents-title">
@@ -164,6 +173,7 @@ export function DocumentsPanel({
         <ul className="rows stack-sm">
           {documents.map((doc) => {
             const version = doc.latest_version
+            const qa = doc.kind === QA_KIND
             return (
               <li key={doc.id} aria-current={selected === version.id}>
                 <div>
@@ -171,13 +181,20 @@ export function DocumentsPanel({
                     {doc.title}
                   </span>
                   <p className="meta num">
+                    {qa && <span className="chip">{libraryStrings.qaImport.kindChip}</span>}
                     <span className={statusChip[version.status] ?? 'chip'}>
                       {s.status[version.status] ?? version.status}
                     </span>
-                    <span>{s.chars(version.char_count)}</span>
-                    {version.page_count ? <span>{s.pages(version.page_count)}</span> : null}
-                    <span>{s.passages(version.passage_count)}</span>
-                    {version.status === 'imported' && !version.topics_extracted_at && (
+                    {qa ? (
+                      <span>{libraryStrings.qaImport.rows(version.passage_count)}</span>
+                    ) : (
+                      <>
+                        <span>{s.chars(version.char_count)}</span>
+                        {version.page_count ? <span>{s.pages(version.page_count)}</span> : null}
+                        <span>{s.passages(version.passage_count)}</span>
+                      </>
+                    )}
+                    {!qa && version.status === 'imported' && !version.topics_extracted_at && (
                       <EstimateLine extraction={version.id} inline />
                     )}
                   </p>
@@ -197,16 +214,18 @@ export function DocumentsPanel({
                   >
                     {s.open}
                   </button>
-                  <button
-                    className="btn small"
-                    type="button"
-                    onClick={() => onExtract(version.id)}
-                    disabled={!canRun || version.status !== 'imported' || liveFor(version.id)}
-                    aria-label={`${libraryStrings.topics.extract}: ${doc.title}`}
-                  >
-                    {libraryStrings.topics.extract}
-                  </button>
-                  {awaitsQuestions(doc) && (
+                  {!qa && (
+                    <button
+                      className="btn small"
+                      type="button"
+                      onClick={() => onExtract(version.id)}
+                      disabled={!canRun || version.status !== 'imported' || liveFor(version.id)}
+                      aria-label={`${libraryStrings.topics.extract}: ${doc.title}`}
+                    >
+                      {libraryStrings.topics.extract}
+                    </button>
+                  )}
+                  {!qa && awaitsQuestions(doc) && (
                     <Link
                       className="btn small"
                       to={generateHref(version.id)}
@@ -215,7 +234,7 @@ export function DocumentsPanel({
                       {c.generateLink}
                     </Link>
                   )}
-                  {replaceHref && (
+                  {!qa && replaceHref && (
                     <Link
                       className="btn small"
                       to={replaceHref(doc.id)}
@@ -238,14 +257,37 @@ export function DocumentsPanel({
           })}
         </ul>
       )}
-      <ChapterField {...chapterField} />
-      <DropZone uploading={uploading} onFile={onFile} />
-      {uploadError && (
-        <p className="small text-error mt-2" role="alert">
-          {uploadError}
-        </p>
-      )}
-      {empty && <p className="hint mt-3">{s.formats}</p>}
+      <div className={twoStarts ? 'cols-2' : undefined}>
+        <div>
+          {twoStarts && <h3>{q.startUpload}</h3>}
+          <ChapterField {...chapterField} />
+          <DropZone uploading={uploading} onFile={onFile} />
+          {notice}
+          {uploadError && (
+            <p className="small text-error mt-2" role="alert">
+              {uploadError}
+            </p>
+          )}
+          {empty && <p className="hint mt-3">{s.formats}</p>}
+          {!twoStarts && importHref && (
+            <p className="hint mt-4">
+              <Link to={importHref}>{q.link}</Link> · {q.linkHint}
+            </p>
+          )}
+        </div>
+        {twoStarts && (
+          <div>
+            <h3>{q.link}</h3>
+            <p className="mt-2">{q.linkHint}</p>
+            <p className="hint mt-3">{q.startImportFormats}</p>
+            <div className="actions mt-4">
+              <Link className="btn" to={importHref}>
+                {q.link}
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   )
 }

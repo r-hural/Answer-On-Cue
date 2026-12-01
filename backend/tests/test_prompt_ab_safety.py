@@ -82,7 +82,7 @@ def test_copy_is_upgraded_and_original_untouched(tmp_path):
         columns = {row[1] for row in conn.execute("PRAGMA table_info(subject)")}
     finally:
         conn.close()
-    assert head == "0016_content_languages"
+    assert head == "0017_document_kind"
     assert "language" in columns
     assert sorted(p.name for p in original.parent.iterdir()) == ["answeroncue.db"]
 

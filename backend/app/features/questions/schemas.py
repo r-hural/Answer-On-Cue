@@ -32,7 +32,7 @@ class SourceIssue(BaseModel):
 
 
 class Rubric(BaseModel):
-    essential_points: list[EssentialPoint]  # 2–8
+    essential_points: list[EssentialPoint]  # 1–8 (AI generation writes 2–8)
     enrichment_points: list[EnrichmentPoint] = Field(default_factory=list)
     misconceptions: list[str] = Field(default_factory=list)
     major_error_rules: list[str] = Field(default_factory=list)
@@ -83,7 +83,8 @@ class QuestionWithRubric(QuestionOut):
     review_note: str | None = None
     basis: Basis = "source"
     source_changes: list[SourceChange] = Field(default_factory=list)  # GET /questions/{id} only
-    origin: str = "ai"  # "ai" | "user" | "kept", from the provenance
+    origin: str = "ai"  # "ai" | "user" | "kept" | "imported", from the provenance
+    imported: bool = False  # imported from a file of questions and answers (kept on edit/Keep)
 
 
 class GenerateIn(BaseModel):

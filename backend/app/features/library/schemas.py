@@ -77,6 +77,7 @@ class DocumentOut(BaseModel):
     latest_version: VersionOut
     version_count: int
     chapter_id: int | None = None
+    kind: str = "book"  # "book" | "qa" (an imported set of questions and answers)
 
 
 class DocumentDetailOut(DocumentOut):

@@ -54,6 +54,8 @@ export interface Question {
   source_changes?: SourceChange[]
   /** "ai" | "user" (edited) | "kept" (kept after a document change). */
   origin?: string
+  /** Imported from a file of questions and answers (also after an edit); missing: false. */
+  imported?: boolean
 }
 
 export interface SourceChange {

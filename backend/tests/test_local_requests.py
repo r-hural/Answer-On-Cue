@@ -75,3 +75,23 @@ def test_other_localhost_name_refused(raw):
         raw.request("PUT", "/api/settings", json={"voice_rate": 1.1}, headers=headers).status_code
         == 403
     )
+
+
+@pytest.mark.parametrize("path", ["/api/subjects/1/qa-import/preview", "/api/subjects/1/qa-import"])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Host": "127.0.0.1:8770"},
+        {"X-AnswerOnCue": "1", "Host": "evil.example:8770"},
+        {**LOCAL, "Origin": "http://evil.example"},
+    ],
+    ids=["no-header", "foreign-host", "foreign-origin"],
+)
+def test_qa_import_refused_unless_local(raw, settings, headers, path):
+    """Importing stores a file and starts a paid job: a cross-site form post must not."""
+    files = {"file": ("set.csv", b"question,answer\nQ?,A.\n", "text/csv")}
+    response = raw.post(path, files=files, data={"fingerprint": "0" * 16}, headers=headers)
+
+    assert response.status_code == 403
+    documents = settings.data_dir / "documents"
+    assert not documents.exists() or not any(documents.rglob("*"))

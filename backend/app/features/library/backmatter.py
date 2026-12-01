@@ -64,7 +64,9 @@ def back_matter(passages: list[SourcePassage]) -> list[SourcePassage]:
 
 def suggestion(session: Session, version_id: int) -> BackMatterSuggestion:
     version = service.get_version(session, version_id)
-    found = back_matter(list(version.passages))
+    # Answers of a Q&A set are never back matter, whatever words they contain.
+    is_qa = version.document.kind == service.QA_KIND
+    found = [] if is_qa else back_matter(list(version.passages))
     return BackMatterSuggestion(
         passage_ids=[p.id for p in found],
         count=len(found),

@@ -24,7 +24,7 @@ from app.features.topics.models import Topic, TopicPassage
 
 NAME_LIMIT = 200
 COUNTED_QUESTION_STATUSES = ("active", "needs_review")
-WORK_KINDS = ("topics.extract", "questions.generate")  # moves wait for these
+WORK_KINDS = ("topics.extract", "questions.generate", "questions.import")  # moves wait for these
 
 SUBJECT_NOT_FOUND = "Subject not found."
 CHAPTER_NOT_FOUND = "Chapter not found."

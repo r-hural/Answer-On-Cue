@@ -146,6 +146,7 @@ export function QuestionCard({
             <span className="chip">{questionPolicyLabel(question.source_policy)}</span>
           )}
           <span className={needsReview ? 'chip warn' : 'chip'}>{s.status[question.status] ?? question.status}</span>
+          {question.imported && <span className="chip">{s.imported}</span>}
           {review && <span className={RATED_CHIP[review.verdict]}>{s.rated[review.verdict]}</span>}
         </div>
         <span className="small muted">

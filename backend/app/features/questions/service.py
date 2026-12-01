@@ -36,6 +36,7 @@ from app.features.topics.service import (
     ancestors_at,
     finished_before,
     operation_id,
+    qa_only_topic_ids,
     refuse_replaced,
 )
 from app.features.topics.service import (
@@ -75,6 +76,10 @@ NOT_IN_REVIEW = "This question is not waiting for review."
 CHECK_USE_KEEP = (
     "This question cites passages of an older document version. "
     "Keep it (still correct) or edit it instead."
+)
+ONLY_QA_TOPICS = (
+    "These topics come only from imported questions and answers. "
+    "Upload a document to generate more questions."
 )
 NO_CHANGED_TOPICS = (
     "No topic has new or changed passages in this version. Analyse its new passages first, "
@@ -187,6 +192,8 @@ def _generation_scope(
         raise HTTPException(422, FOREIGN_DOCUMENT)
     if chapter_id is not None and document.chapter_id != chapter_id:
         raise HTTPException(422, chapters.FOREIGN_CHAPTER)
+    if document.kind == library.QA_KIND:
+        raise HTTPException(409, library.QA_NO_GENERATION)
     if version.status != "imported":
         raise HTTPException(409, NOT_IMPORTED)
     refuse_replaced(session, version)
@@ -249,6 +256,12 @@ def generation_topic_ids(
         )
         query = query.where(Topic.id.in_(with_material))
     topics = list(session.scalars(query.order_by(Topic.ordinal, Topic.id)))
+    if topic_ids is None and version is None and topics:
+        # Without chosen topics a fixed set of imported questions is never extended.
+        qa_only = qa_only_topic_ids(session, topics)
+        topics = [t for t in topics if t not in qa_only]
+        if not topics:
+            raise HTTPException(409, ONLY_QA_TOPICS)
     if not topics:
         raise HTTPException(409, NO_BOOK_TOPICS if version is not None else NO_TOPICS)
     if version is not None and version.version > 1:
@@ -675,6 +688,15 @@ def _origin(version: QuestionVersion) -> str:
         return "ai"
 
 
+def _imported(version: QuestionVersion) -> bool:
+    """True for a question imported from a file of questions and answers, also after an edit
+    or a Keep (the flag is carried into the new version's provenance)."""
+    try:
+        return json.loads(version.provenance_json).get("imported") is True
+    except (ValueError, AttributeError):
+        return False
+
+
 def get_question(
     session: Session, version_id: int, *, with_rubric: bool, with_changes: bool = False
 ) -> QuestionOut | QuestionWithRubric:
@@ -701,6 +723,7 @@ def get_question(
         basis=validation.question_basis(rubric, version.source_policy),
         source_changes=_source_changes(session, ids) if with_changes else [],
         origin=_origin(version),
+        imported=_imported(version),
     )
 
 
@@ -770,11 +793,20 @@ def edit_question(
         # all removed by a new document version has none either); its questions stay under it
         # for review, so any active topic's passages of the subject count as sources.
         allowed = subject_passage_ids(session, family.subject_id)
-    result = validation.validate_question(candidate, allowed, [], policy=old.source_policy)
+    result = validation.validate_question(
+        candidate, allowed, [], policy=old.source_policy, min_points=1
+    )
     if result.question is None:
         raise HTTPException(422, f"{INVALID_EDIT}: {result.reason}.")
     edited = result.question
     provenance = json.loads(old.provenance_json)
+    edited_provenance = {
+        "origin": "user",
+        "edited_from": old.id,
+        "prompt_version": provenance.get("prompt_version"),
+    }
+    if _imported(old):
+        edited_provenance["imported"] = True
     new = QuestionVersion(
         family_id=old.family_id,
         version=old.version + 1,
@@ -787,14 +819,7 @@ def edit_question(
         suggested_prep_s=edited.suggested_prep_s,
         suggested_answer_s=edited.suggested_answer_s,
         status="active",
-        provenance_json=json.dumps(
-            {
-                "origin": "user",
-                "edited_from": old.id,
-                "prompt_version": provenance.get("prompt_version"),
-            },
-            ensure_ascii=False,
-        ),
+        provenance_json=json.dumps(edited_provenance, ensure_ascii=False),
     )
     old.status = "superseded"
     session.add(new)
@@ -835,7 +860,13 @@ def keep_question(session: Session, version_id: int) -> QuestionWithRubric:
         suggested_prep_s=old.suggested_prep_s,
         suggested_answer_s=old.suggested_answer_s,
         status="active",
-        provenance_json=json.dumps({"origin": "kept", "kept_from": old.id}),
+        provenance_json=json.dumps(
+            {
+                "origin": "kept",
+                "kept_from": old.id,
+                **({"imported": True} if _imported(old) else {}),
+            }
+        ),
     )
     old.status = "superseded"
     session.add(new)

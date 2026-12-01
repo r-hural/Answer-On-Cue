@@ -221,6 +221,8 @@ def _change(plan: _Plan, token: str, filename: str) -> VersionChange:
 
 def _checked_upload(session: Session, document_id: int, filename: str, data: bytes):
     document = library.get_document(session, document_id)
+    if document.kind == library.QA_KIND:
+        raise HTTPException(409, library.QA_NO_REPLACE)
     extension = library.validate_upload(filename, data)
     if hashlib.sha256(data).hexdigest() == document.versions[-1].sha256:
         raise HTTPException(409, library.IDENTICAL_VERSION)

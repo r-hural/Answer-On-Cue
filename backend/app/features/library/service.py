@@ -60,6 +60,14 @@ IDENTICAL_VERSION = "This file is identical to the latest version of the documen
 SOURCE_CHANGED_PREFIX = "source changed: "  # the review note of a replaced document
 SUBJECT_BUSY = "Pause or end the running round of this subject first."
 SUBJECT_CHANGED = "This subject changed since you looked. Check the new summary."
+QA_KIND = "qa"  # Document.kind of an imported set of questions and answers
+QA_NO_EXTRACTION = (
+    "This document holds imported questions and answers. There are no topics to extract from it."
+)
+QA_NO_GENERATION = "Questions are not generated from an imported set of questions and answers."
+QA_NO_REPLACE = (
+    "An imported set of questions and answers cannot be replaced. Import the new file as a new set."
+)
 CONFIRM_DELETE = (
     "Confirm the deletion: all documents and the study history of this subject will be deleted."
 )
@@ -545,6 +553,7 @@ def _document_out(
         latest_version=_version_out(latest, counts.get(latest.id, 0), flags),
         version_count=len(versions),
         chapter_id=document.chapter_id,
+        kind=document.kind,
     )
 
 
@@ -569,6 +578,7 @@ def document_detail(session: Session, document: Document) -> DocumentDetailOut:
         latest_version=outs[-1],
         version_count=len(outs),
         chapter_id=document.chapter_id,
+        kind=document.kind,
         versions=outs,
     )
 

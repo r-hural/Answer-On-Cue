@@ -3,6 +3,8 @@ import { server } from '../../test/msw'
 import { emptySubjectCoverage } from '../progress/coverage.mocks'
 import type { SubjectCoverage } from '../progress/coverage'
 import type { BackMatter, Chapter, DeletionPreview, Document, Job, Passage, Topic, VersionChange } from './api'
+import type { JobEstimate } from '../costs/api'
+import type { QaPreview, QaRow } from './api'
 
 export function version(patch: Partial<Document['latest_version']> = {}): Document['latest_version'] {
   return {
@@ -521,3 +523,58 @@ export function versionsWorld(patch: Partial<VersionsWorld> = {}): VersionsWorld
 
 // Server-free, so src/test/msw.ts can take languageHandlers as default handlers.
 export { LANGUAGES, languageHandlers, languagesWith } from './languages.mocks'
+
+/** One checked row of a file of questions and answers. */
+export function qaRow(patch: Partial<QaRow> = {}): QaRow {
+  return {
+    row: 1,
+    question: 'Kto rządził Atenami?',
+    answer: 'Zgromadzenie obywateli.',
+    answer_chars: 23,
+    topic: 'Ateny',
+    status: 'ok',
+    problems: [],
+    duplicate_of_row: null,
+    duplicate_in_bank: false,
+    ...patch,
+  }
+}
+
+/** A checked file: rows 1-2 import, 3 repeats row 1, 4 is too short, 5 is already in the bank. */
+export function qaPreview(patch: Partial<QaPreview> = {}): QaPreview {
+  return {
+    filename: 'pytania.csv',
+    format: 'table',
+    title: 'pytania',
+    rows_total: 5,
+    importable: 2,
+    rows: [
+      qaRow(),
+      qaRow({ row: 2, question: 'Czym była Rada Pięciuset?', answer: 'Organem rady.', answer_chars: 13 }),
+      qaRow({ row: 3, question: 'kto rządził atenami', status: 'duplicate', duplicate_of_row: 1 }),
+      qaRow({ row: 4, question: 'Krótkie', status: 'problem', problems: ['question_short'] }),
+      qaRow({ row: 5, question: 'Kim był Perykles?', status: 'duplicate', duplicate_in_bank: true }),
+    ],
+    topics: [
+      { title: 'Ateny', new: true, questions: 1 },
+      { title: 'Sparta', new: false, questions: 1 },
+    ],
+    ignored_columns: ['notes'],
+    ignored_lines: 0,
+    estimate: { ...qaEstimate },
+    fingerprint: 'abc123',
+    ...patch,
+  }
+}
+
+const qaEstimate: JobEstimate = {
+  kind: 'questions.import',
+  usd: 0.02,
+  questions: 2,
+  sections: 0,
+  minutes: 1,
+  provider: 'openai',
+  basis: 'typical',
+  month: { month: '2026-10', ceiling_usd: 0, spent_usd: 2.4, reserved_usd: 0, remaining_usd: null },
+  fits: true,
+}

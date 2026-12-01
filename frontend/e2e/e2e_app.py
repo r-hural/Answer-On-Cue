@@ -6,6 +6,7 @@ and a fixed AI assessment. Specs that stub /api/attempts/** are not affected.
 Run with the backend as the working directory; nothing in backend/ is edited.
 """
 
+import re
 import sys
 import time
 from pathlib import Path
@@ -104,3 +105,37 @@ PROVIDERS = FakeProviders(
 backend_app.dependency_overrides[get_pipeline_providers] = lambda: PROVIDERS
 
 app = backend_app
+
+
+# Question import: the key points of imported questions come from a fake generator. Two points
+# per question, so the fake assessor (which judges p1 and p2) fits them. Other specs stub
+# generation in the browser and never reach it.
+from app.features.providers.registry import _generation_dep  # noqa: E402
+from app.features.qa_import.prompts import (  # noqa: E402
+    ImportedBatch,
+    ImportedPoint,
+    ImportedRubric,
+)
+
+IMPORT_SECONDS = 2.5  # long enough for the page to see the import task live
+
+
+def import_rubrics(messages):
+    time.sleep(IMPORT_SECONDS)
+    indexes = [int(i) for m in messages for i in re.findall(r'<question index="(\d+)">', m.content)]
+    return ImportedBatch(
+        items=[
+            ImportedRubric(
+                index=index,
+                essential_points=[
+                    ImportedPoint(text="Najważniejsza informacja odpowiedzi"),
+                    ImportedPoint(text="Uzupełnienie odpowiedzi"),
+                ],
+            )
+            for index in indexes
+        ]
+    )
+
+
+GENERATION = FakeTextGenerator({"questions.import": import_rubrics})
+backend_app.dependency_overrides[_generation_dep] = lambda: GENERATION
