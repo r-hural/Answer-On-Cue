@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- README: describes question and answer import.
+
 ## 0.2.0
 
 - Ready-made questions and answers: a subject can import a set of questions with their answers

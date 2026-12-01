@@ -1,7 +1,8 @@
 # AnswerOnCue: oral exam practice with AI feedback
 
 AnswerOnCue is an oral exam practice app for Windows. You load your own study materials (PDF,
-DOCX, TXT or Markdown), the app turns them into topics and exam questions, asks them one at a time
+DOCX, TXT or Markdown) or import ready-made questions and answers, the app turns them into topics
+and exam questions, asks them one at a time
 (read aloud if you like), records your spoken answer within a time limit, and gives feedback on
 what you got right, what you missed, your grammar and wording, and your fluency (pauses and filler
 words). Summaries and trends show how you improve per subject and topic.
@@ -34,7 +35,8 @@ One oral exam practice round, from the question to the AI feedback.
   the subject and the language together, and your grammar mistakes are quoted and corrected.
 - **Fewer filler words** for native speakers: "um" and "basically" are counted and long pauses
   are timed, so you can watch them drop from round to round.
-- **Mock oral exam** for teachers, tutors and parents: load the material once; the student runs a
+- **Mock oral exam** for teachers, tutors and parents: load the material or import your own
+  question list once; the student runs a
   timed round alone, and you go through the feedback together afterwards.
 - **Local-first, open-source study app** for developers: GPL-3.0, your own API keys, no accounts,
   no telemetry, and you can run it from source.
@@ -42,7 +44,8 @@ One oral exam practice round, from the question to the AI feedback.
 ## How it works
 
 1. **Your notes become topics and questions.** Load PDF, DOCX, TXT or Markdown files; the app
-   splits them into topics with key terms and writes exam questions for each.
+   splits them into topics with key terms and writes exam questions for each. Already have a
+   question list? Import it with its answers instead.
 2. **Answer out loud against the clock.** The question is read aloud if you like, a preparation
    timer runs, and recording starts when you start speaking.
 3. **Get feedback on what you said and how you said it.** Facts, grammar and wording, then speed
@@ -75,6 +78,9 @@ One oral exam practice round, from the question to the AI feedback.
 
 - **AI question generator**: turns your PDF, DOCX, TXT or Markdown notes into topics and exam
   questions; you can edit or retire any question.
+- **Question and answer import**: bring a ready-made set from a CSV or TSV table or a text file
+  with `Q:` and `A:` lines. The questions and answers are kept as written; the AI only derives the
+  key points used to grade your answer. A preview and the estimated cost come first.
 - **Exam simulator**: questions read aloud if you like, separate preparation and answer timers,
   and recording that starts when you speak.
 - **AI feedback on content**: factual errors quoted from your answer, what you missed, and the
